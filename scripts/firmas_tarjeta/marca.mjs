@@ -70,9 +70,17 @@ export function marcaTarjeta(t, { logoBlanco, logoColor }) {
   t = t.slice(0, ini) + pieza('tarjeta.plantilla.js') + t.slice(fin + finPlantilla.length);
   const ajustesMarca = 'visual: "marca", patron: "red-molecular", acento: "#0097D6", qlupa: true, endoso: true';
   t = cambiar(t, 'qr: 100, qrTipo: "vcard", caso: "mayus", logoPropio: null };',
-    `qr: 100, qrTipo: "vcard", caso: "mayus", logoPropio: null,\n                  ${ajustesMarca} };`);
+    `qr: 100, qrTipo: "vcard", caso: "tal-cual", logoPropio: null,\n                  ${ajustesMarca} };`);
   t = cambiar(t, 'logo: 100, qr: 100, qrTipo: "vcard", caso: "mayus" };',
-    `logo: 100, qr: 100, qrTipo: "vcard", caso: "mayus",\n                       ${ajustesMarca} };`);
+    `logo: 100, qr: 100, qrTipo: "vcard", caso: "tal-cual",\n                       ${ajustesMarca} };`);
+  // el QR lleva un contacto liviano (menos módulos: se escanea mejor); el .vcf descargable sigue completo
+  t = cambiar(t, '    return vcard(m);\n  }\n  function matrizQR', [
+    '    var partes = String(m.nombre || "").trim().split(/\\s+/);',
+    '    return ["BEGIN:VCARD", "VERSION:3.0", "N:" + partes.slice(1).join(" ") + ";" + (partes[0] || "") + ";;;",',
+    '      "FN:" + (m.nombre || ""), "ORG:Quimiolab", "TITLE:" + (m.cargo || ""), "TEL;TYPE=CELL:" + (m.cel || ""),',
+    '      "EMAIL:" + (m.correo || ""), "URL:quimiolab.com", "END:VCARD"].join("\\n");',
+    '  }',
+    '  function matrizQR'].join('\n'));
   t = cambiar(t, '    } else if (el.tipo === "qr") {', pieza('tarjeta.props.js') + '    } else if (el.tipo === "qr") {');
   t = cambiar(t, '    alCambiar("p-arogrosor", function (v) { seleccion.aroGrosor = parseFloat(v) || 0; });\n', [
     '    alCambiar("p-arogrosor", function (v) { seleccion.aroGrosor = parseFloat(v) || 0; });',

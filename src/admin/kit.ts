@@ -13,7 +13,7 @@ import { completarEnlace, formularioIngreso } from '../editor/ingreso';
 type Persona = { id: string; nombre: string; cargo: string; correo: string; cel: string; ciudad: string; foto: string | null; orden?: number };
 
 // Diseño de marca fijo (los valores por defecto de las herramientas)
-const AJUSTES_TARJETA = { color: '#001A4D', invertido: false, fuente: 1, foto: 100, logo: 100, qr: 100, qrTipo: 'vcard', caso: 'mayus',
+const AJUSTES_TARJETA = { color: '#001A4D', invertido: false, fuente: 1, foto: 100, logo: 100, qr: 100, qrTipo: 'vcard', caso: 'tal-cual',
   logoPropio: null, visual: 'marca', patron: 'red-molecular', acento: '#0097D6', qlupa: true, endoso: true };
 const EMPRESA_FIRMA = { empresa: 'Quimiolab', pbx: 'PBX: +57 (601) 805 4082', ext: '', direccion: 'Calle 77 # 28B-13, Santa Sofía · Bogotá D.C., Colombia',
   web: 'quimiolab.com', webUrl: 'https://www.quimiolab.com', extra1: '', extra2: '', lema: 'Transformando la Experiencia, todos los días.',
