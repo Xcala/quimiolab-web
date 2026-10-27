@@ -301,3 +301,9 @@ Autorizado el lanzamiento. Decisiones de Nicolas: **dominio principal www.quimio
 - 18 fichas existentes: nombre corregido (geneMAP™, sin «RUO» ni «TM» pegado) y descripción con tabla Referencia · Presentación registrada. 16 fichas nuevas (BRCA1&2, celíaca, HLA-B*57:01, HLA-B*51, JAK2 exón 12, BCR-ABL1 p190 y p230, RUNX1-RUNX1T1, TCF3/PBX1, MLL-AF4, TEL-AML1, CBFB-MYH11, MGMT, WT1, panel de trombofilia de 4 mutaciones, MTB/MDR) con resumen corto.
 - Ocultas las 2 fichas del WordPress que juntaban dos productos; su URL redirige (301) al producto correcto (redirects.csv). La ficha «Kits de detección de translocaciones» se conserva.
 - Datos y script en el scratchpad de la sesión (genmark/datos.mjs, publicar.mjs). Falta: números de registro INVIMA (con ellos la ficha muestra «Registro sanitario INVIMA …») y corregir la presentación de la marca (habla de GenMark Diagnostics/ePlex de California; geneMAP es de GenMark Sağlık, Estambul).
+
+### 2026-10-27 — Firma de correo con el diseño de la tarjeta
+- `/admin/mi-kit/`: la firma pasa a 500 px con franja blanca (logo + «Una empresa de SD Biosensor», `public/firma/marca.png`) y bloque navy (foto, nombre, cargo, íconos en círculo azul `public/firma/i-*.png`, QR en placa blanca). Piezas fijas: `node scripts/firma_piezas.mjs` (con `npm run dev`).
+- Todo enlazado: WhatsApp (wa.me), fijo (tel:), correo (mailto:), dirección (Google Maps), web.
+- QR con vCard (UTF-8, `src/admin/firma-qr.mjs`), horneado por persona en `public/firma/qr/` por `scripts/fotos_firma.mjs`; si aún no está publicado se incrusta. El QR de la tarjeta en mi-kit también quedó en UTF-8 (tildes bien).
+- Outlook de escritorio no pinta el degradado ni las esquinas redondas: ve navy plano y esquinas rectas.
