@@ -9,6 +9,7 @@ import { getAuth, onAuthStateChanged, signOut, type User } from 'firebase/auth';
 import { getFirestore, collection, onSnapshot, doc, setDoc, serverTimestamp } from 'firebase/firestore';
 import { firebaseConfig, ADMINS } from '../editor/config';
 import { completarEnlace, formularioIngreso } from '../editor/ingreso';
+import { vcardFirma, QR_LADO, QR_ESCALA } from './firma-qr.mjs';
 
 type Persona = { id: string; nombre: string; cargo: string; correo: string; cel: string; ciudad: string; foto: string | null; orden?: number };
 
@@ -46,7 +47,11 @@ function cargarMotores() {
     });
     caja.append(fr);
   });
-  motores = abrir('/admin/tarjeta/?embed', 'GA_APP').then((t) => ({ t }));
+  motores = abrir('/admin/tarjeta/?embed', 'GA_APP').then((t) => {
+    // QR en UTF-8 (por defecto la librería corta cada carácter a un byte y las tildes llegan dañadas al celular)
+    t.qrcode.stringToBytes = t.qrcode.stringToBytesFuncs['UTF-8'];
+    return { t };
+  });
   return motores;
 }
 
@@ -73,6 +78,8 @@ async function lienzoTarjeta(t: any, p: Persona, k: number) {
 // scripts/fotos_firma.mjs en cada build). Si la foto de alguien cambió y aún no se publica, va incrustada.
 const SITIO = location.hostname.endsWith('quimiolab.com') ? 'https://www.quimiolab.com' : location.origin;
 const PBX = '+57 (601) 805 4082';
+const DIRECCION = 'Calle 77 # 28B-13, Bogotá';
+const MAPA = 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent('Quimiolab, Calle 77 # 28B-13, Santa Sofía, Bogotá');
 
 async function huella(t: string) {
   const b = await crypto.subtle.digest('SHA-1', new TextEncoder().encode(t));
@@ -93,8 +100,22 @@ async function fotoFirma(p: Persona): Promise<string | null> {
   return cv.toDataURL('image/png');
 }
 
-async function htmlFirma(p: Persona) {
-  const foto = await fotoFirma(p);
+/** QR con la vCard de la persona: el PNG que hornea scripts/fotos_firma.mjs o, si aún no está publicado, uno incrustado. */
+async function qrFirma(t: any, p: Persona): Promise<string> {
+  const texto = vcardFirma(p);
+  const ruta = `/firma/qr/${p.id}-${await huella(texto)}.png`;
+  try { if ((await fetch(ruta, { method: 'HEAD' })).ok) return SITIO + ruta; } catch { /* sin red: se incrusta */ }
+  const q = t.qrcode(0, 'L'); q.addData(texto, 'Byte'); q.make();
+  const n = q.getModuleCount(), borde = 2, total = n + borde * 2, k = Math.ceil((QR_LADO * QR_ESCALA) / total);
+  const cv = document.createElement('canvas'); cv.width = cv.height = total * k;
+  const c = cv.getContext('2d')!;
+  c.fillStyle = '#FFFFFF'; c.fillRect(0, 0, cv.width, cv.height); c.fillStyle = '#001A4D';
+  for (let f = 0; f < n; f++) for (let col = 0; col < n; col++) if (q.isDark(f, col)) c.fillRect((col + borde) * k, (f + borde) * k, k, k);
+  return cv.toDataURL('image/png');
+}
+
+async function htmlFirma(t: any, p: Persona) {
+  const [foto, qr] = await Promise.all([fotoFirma(p), qrFirma(t, p)]);
   const fuente = 'font-family:Arial,Helvetica,sans-serif;';
   const dig = p.cel.replace(/\D/g, ''), wa = dig.length === 10 ? '57' + dig : dig;
   const icono = (archivo: string, alt: string) => `<img src="${SITIO}/firma/${archivo}.png" width="16" height="16" alt="${alt}" style="display:block;border:0;width:16px;height:16px;">`;
@@ -102,8 +123,10 @@ async function htmlFirma(p: Persona) {
     `<td style="padding:0 6px 6px 0;vertical-align:middle;width:16px;">${icono(archivo, alt)}</td><td style="${fuente}font-size:13px;line-height:18px;color:#1F2A44;padding:0 18px 6px 0;vertical-align:middle;white-space:nowrap;">${html}</td>`;
   const enlace = (href: string, texto: string) => `<a href="${href}" style="color:#1F2A44;text-decoration:none;">${esc(texto)}</a>`;
   const filas = [
-    p.cel ? dato('whatsapp', 'WhatsApp', enlace('https://wa.me/' + wa, p.cel)) + dato('pbx', 'PBX', esc(PBX)) : dato('pbx', 'PBX', esc(PBX)),
+    p.cel ? dato('whatsapp', 'WhatsApp', enlace('https://wa.me/' + wa, p.cel)) : '',
+    dato('pbx', 'Teléfono', enlace('tel:+576018054082', PBX)),
     p.correo ? dato('correo', 'Correo', enlace('mailto:' + p.correo, p.correo)) : '',
+    dato('direccion', 'Dirección', enlace(MAPA, DIRECCION)),
     dato('web', 'Sitio web', enlace('https://www.quimiolab.com', 'quimiolab.com')),
   ].filter(Boolean).map((f) => `<tr>${f}</tr>`).join('');
   const colFoto = foto
@@ -116,8 +139,10 @@ async function htmlFirma(p: Persona) {
 <table cellpadding="0" cellspacing="0" border="0" role="presentation" style="border-collapse:collapse;">${filas}</table>
 </td></tr>
 <tr><td colspan="${foto ? 2 : 1}" style="padding:12px 0 0 0;"><table cellpadding="0" cellspacing="0" border="0" role="presentation" style="border-collapse:collapse;border-top:1px solid #D9E1EE;width:100%;"><tr>
-<td style="padding:10px 12px 0 0;vertical-align:middle;width:132px;"><a href="https://www.quimiolab.com" style="text-decoration:none;"><img src="${SITIO}/firma/logo.png" width="132" height="30" alt="Quimiolab" style="display:block;border:0;width:132px;height:30px;"></a></td>
-<td style="padding:10px 0 0 0;vertical-align:middle;${fuente}font-size:11px;line-height:15px;color:#4A5878;">Una empresa de <b style="color:#001A4D;">SD Biosensor</b></td>
+<td style="padding:12px 12px 0 0;vertical-align:middle;"><a href="https://www.quimiolab.com" style="text-decoration:none;"><img src="${SITIO}/firma/logo.png" width="132" height="30" alt="Quimiolab" style="display:block;border:0;width:132px;height:30px;"></a>
+<div style="${fuente}font-size:11px;line-height:15px;color:#4A5878;padding:6px 0 0 0;white-space:nowrap;">Una empresa de <b style="color:#001A4D;">SD Biosensor</b></div></td>
+<td style="padding:12px 10px 0 0;vertical-align:middle;text-align:right;${fuente}font-size:11px;line-height:15px;color:#4A5878;white-space:nowrap;">Escanea y guarda<br>mi contacto</td>
+<td style="padding:12px 0 0 0;vertical-align:middle;width:${QR_LADO}px;"><img src="${qr}" width="${QR_LADO}" height="${QR_LADO}" alt="Código QR con el contacto de ${esc(p.nombre)}" style="display:block;border:0;width:${QR_LADO}px;height:${QR_LADO}px;"></td>
 </tr></table></td></tr>
 </table>`;
 }
@@ -150,7 +175,7 @@ async function mostrar(p: Persona) {
     const cv = await lienzoTarjeta(t, p, 1.5);
     if (mio !== turno) return;
     $<HTMLImageElement>('kit-tarjeta').src = cv.toDataURL('image/jpeg', 0.9);
-    const html = await htmlFirma(p);
+    const html = await htmlFirma(t, p);
     if (mio !== turno) return;
     $('kit-firma').innerHTML = html;
     escalarFirma();

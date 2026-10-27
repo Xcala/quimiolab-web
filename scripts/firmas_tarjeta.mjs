@@ -95,7 +95,7 @@ f = cambiarImagen(f, '"cel": "', whatsapp);
 for (const icono of ['pbx', 'cel', 'correo', 'direccion', 'web']) f = cambiarImagen(f, `"${icono}": "`, await tenir(imagenTras(f, `"${icono}": "`), ACENTO));
 // Firma de «Mi firma y mi tarjeta» (src/admin/kit.ts): logo con placa blanca (se ve en modo oscuro) e íconos alojados en el sitio
 mkdirSync(join(raiz, 'public/firma'), { recursive: true });
-for (const [archivo, clave] of [['whatsapp', 'cel'], ['correo', 'correo'], ['pbx', 'pbx'], ['web', 'web']])
+for (const [archivo, clave] of [['whatsapp', 'cel'], ['correo', 'correo'], ['pbx', 'pbx'], ['direccion', 'direccion'], ['web', 'web']])
   writeFileSync(join(raiz, 'public/firma', archivo + '.png'), await sharp(b64(imagenTras(f, `"${clave}": "`))).resize(32, 32).png({ compressionLevel: 9 }).toBuffer());
 {
   const ancho = 240, alto = Math.round(ancho * 841.44 / 5102.36), padX = 12, padY = 10;
