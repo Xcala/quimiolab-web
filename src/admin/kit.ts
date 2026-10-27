@@ -255,7 +255,22 @@ function formulario(guardar: (cambios: Partial<Persona>) => Promise<void>) {
 }
 
 /* ── arranque ── */
+/** Demostración sin Firebase (para grabar el video tutorial): el navegador automatizado inyecta window.__KIT_DEMO. */
+function demo(equipo: Persona[], correo: string) {
+  acciones();
+  formulario(async (cambios) => { if (actual) { Object.assign(actual, cambios); mostrar({ ...actual }); } });
+  const sesion = $('kit-sesion'); sesion.hidden = false;
+  sesion.innerHTML = `<span>${esc(correo)}</span><button type="button">Salir</button>`;
+  const sel = $<HTMLSelectElement>('kit-persona');
+  sel.innerHTML = equipo.map((p) => `<option value="${esc(p.id)}">${esc(p.nombre)}</option>`).join('');
+  sel.onchange = () => { const p = equipo.find((x) => x.id === sel.value); if (p) mostrar(p); };
+  $('kit-otra').hidden = false;
+  mostrar(equipo[0]);
+}
+
 async function iniciar() {
+  const w = window as any;
+  if (Array.isArray(w.__KIT_DEMO)) { demo(w.__KIT_DEMO, w.__KIT_DEMO_CORREO || ''); return; }
   if (!firebaseConfig.apiKey) { estado('<h2>Falta configurar Firebase</h2>'); return; }
   const app = initializeApp(firebaseConfig, 'admin');
   const auth = getAuth(app);
