@@ -1625,6 +1625,26 @@
         "source": "/perfil/",
         "destination": "/",
         "type": 301
+      },
+      {
+        "source": "/mi-kit",
+        "destination": "/admin/mi-kit/",
+        "type": 302
+      },
+      {
+        "source": "/mi-kit/",
+        "destination": "/admin/mi-kit/",
+        "type": 302
+      },
+      {
+        "source": "/producto/genemap-npm1-mutabcd-mutation-detection-genemap-flt3-itd-d835y-mutation-detection/",
+        "destination": "/producto/genemap-npm1-mutabcd-mutation-detection/",
+        "type": 301
+      },
+      {
+        "source": "/producto/genemap-somatic-mutation-detection-kit-ruo-jak2-v617f-mutation-detection-kit-genemaptm-fip1l1-pdgfra-detection/",
+        "destination": "/producto/genemaptm-fip1l1-pdgfra-detection/",
+        "type": 301
       }
     ],
     "rewrites": [],
