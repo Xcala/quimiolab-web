@@ -1,0 +1,239 @@
+---
+// «Mi firma y mi tarjeta»: una sola pantalla para que cada persona del equipo saque su firma de correo y su tarjeta
+// virtual. Los datos vienen de Firestore «equipo»; el dibujo lo hacen las herramientas de /admin/tarjeta/ y
+// /admin/firmas/ cargadas sin mostrarse (src/admin/kit.ts). Diseño fijo de marca: aquí no se elige estilo.
+import '../../../styles/fuentes.css';
+import LogoQuimiolab from '../../../components/LogoQuimiolab.astro';
+---
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <meta name="robots" content="noindex, nofollow" />
+  <title>Mi firma y mi tarjeta · Quimiolab</title>
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+  <link rel="preload" href="/fuentes/poppins-700.woff2" as="font" type="font/woff2" crossorigin />
+  <link rel="preload" href="/fuentes/roboto.woff2" as="font" type="font/woff2" crossorigin />
+</head>
+<body>
+  <header class="kit-cab">
+    <div class="kit-cab-in">
+      <a href="/" class="kit-logo" aria-label="Quimiolab, ir al sitio"><LogoQuimiolab class="kit-logo-svg" /></a>
+      <div class="kit-titulo">
+        <p class="kit-ceja">Equipo Quimiolab</p>
+        <h1>Mi firma y mi tarjeta</h1>
+      </div>
+      <div class="kit-sesion" id="kit-sesion" hidden></div>
+    </div>
+  </header>
+
+  <main class="kit-main" id="kit">
+    <section class="kit-estado" id="kit-estado">
+      <p>Cargando…</p>
+    </section>
+
+    <section class="kit-listo" id="kit-listo" hidden>
+      <div class="kit-otra" id="kit-otra" hidden>
+        <label for="kit-persona">Ver a otra persona del equipo</label>
+        <select id="kit-persona"></select>
+      </div>
+
+      <article class="kit-persona" aria-labelledby="kit-nombre">
+        <img id="kit-foto" alt="" width="88" height="88" />
+        <div class="kit-datos">
+          <h2 id="kit-nombre"></h2>
+          <p id="kit-cargo"></p>
+          <p class="kit-contacto"><span id="kit-cel"></span><span id="kit-correo"></span></p>
+        </div>
+        <button type="button" class="kit-btn kit-btn-claro" id="kit-editar" aria-expanded="false" aria-controls="kit-form">Corregir mis datos</button>
+      </article>
+
+      <form class="kit-form" id="kit-form" hidden>
+        <p class="kit-nota">Lo que corrijas aquí cambia en tu firma y en tu tarjeta.</p>
+        <div class="kit-campos">
+          <label>Nombre<input id="e-nombre" required maxlength="120" autocomplete="name" /></label>
+          <label>Cargo<input id="e-cargo" maxlength="120" autocomplete="organization-title" /></label>
+          <label>Celular<input id="e-cel" maxlength="40" inputmode="tel" autocomplete="tel" placeholder="+57 300 000 0000" /></label>
+          <div class="kit-campo-foto">
+            <span class="kit-rotulo">Foto</span>
+            <div class="kit-foto-fila">
+              <img id="e-foto-mini" alt="" width="48" height="48" />
+              <label class="kit-btn kit-btn-claro kit-btn-chico" for="e-foto">Cambiar foto</label>
+              <input id="e-foto" class="kit-oculto" type="file" accept="image/*" />
+            </div>
+            <span class="kit-ayuda" id="e-foto-nota">De frente, con la camisa de Quimiolab.</span>
+          </div>
+        </div>
+        <div class="kit-fila">
+          <button type="submit" class="kit-btn" id="e-guardar">Guardar cambios</button>
+          <button type="button" class="kit-btn kit-btn-claro" id="e-cancelar">Cancelar</button>
+          <span class="kit-ayuda" id="e-estado" role="status"></span>
+        </div>
+      </form>
+
+      <div class="kit-piezas">
+        <section class="kit-pieza kit-pieza-tarjeta" aria-labelledby="t-tarjeta">
+          <div class="kit-pieza-cab">
+            <h2 id="t-tarjeta">Tu tarjeta</h2>
+            <p>Compártela por WhatsApp o redes. El QR guarda tu contacto en el celular de quien lo escanee.</p>
+          </div>
+          <div class="kit-tarjeta"><img id="kit-tarjeta" alt="Vista de tu tarjeta virtual" /></div>
+          <div class="kit-acciones">
+            <button type="button" class="kit-btn kit-btn-grande" id="kit-bajar-tarjeta">Descargar mi tarjeta</button>
+            <button type="button" class="kit-btn kit-btn-claro" id="kit-contacto">Guardar mi contacto</button>
+          </div>
+        </section>
+
+        <section class="kit-pieza kit-pieza-firma" aria-labelledby="t-firma">
+          <div class="kit-pieza-cab">
+            <h2 id="t-firma">Tu firma de correo</h2>
+            <p class="kit-solo-cel">Para pegarla en Outlook, abre esta página en tu computador.</p>
+          </div>
+          <div class="kit-firma" id="kit-firma-marco"><div id="kit-firma-escala"><div id="kit-firma"></div></div></div>
+          <div class="kit-acciones">
+            <button type="button" class="kit-btn kit-btn-grande" id="kit-copiar">Copiar mi firma</button>
+            <span class="kit-ayuda" id="kit-copiar-estado" role="status"></span>
+          </div>
+          <details class="kit-pasos">
+            <summary>¿Cómo la pego en mi correo?</summary>
+            <div class="kit-pestanas" role="tablist">
+              <button type="button" role="tab" aria-selected="true" data-p="escritorio">Outlook en el computador</button>
+              <button type="button" role="tab" aria-selected="false" data-p="web">Outlook en el navegador</button>
+              <button type="button" role="tab" aria-selected="false" data-p="gmail">Gmail</button>
+            </div>
+            <ol data-p="escritorio">
+              <li>Presiona <b>Copiar mi firma</b>.</li>
+              <li>En Outlook ve a <b>Archivo → Opciones → Correo → Firmas</b>.</li>
+              <li>Presiona <b>Nueva</b>, ponle un nombre y pega con <b>Ctrl + V</b>.</li>
+              <li>En <b>Firma predeterminada</b> elígela para mensajes nuevos y respuestas. <b>Aceptar</b>.</li>
+            </ol>
+            <ol data-p="web" hidden>
+              <li>Presiona <b>Copiar mi firma</b>.</li>
+              <li>En Outlook abre el <b>engranaje → Cuentas → Firmas</b>.</li>
+              <li>Presiona <b>Nueva firma</b>, pega con <b>Ctrl + V</b> y <b>Guardar</b>.</li>
+              <li>Elígela como predeterminada para mensajes nuevos y respuestas.</li>
+            </ol>
+            <ol data-p="gmail" hidden>
+              <li>Presiona <b>Copiar mi firma</b>.</li>
+              <li>En Gmail abre el <b>engranaje → Ver todos los ajustes → General → Firma</b>.</li>
+              <li><b>Crear</b>, pega con <b>Ctrl + V</b> y baja hasta <b>Guardar cambios</b>.</li>
+            </ol>
+            <p class="kit-ayuda">Envíate un correo de prueba. Si algo se ve corrido, manda un pantallazo del correo recibido a Braindy.</p>
+          </details>
+        </section>
+      </div>
+    </section>
+  </main>
+
+  <!-- Motores de dibujo (no se muestran) -->
+  <div class="kit-motores" aria-hidden="true"></div>
+</body>
+</html>
+
+<script>
+  import '../../../admin/kit.ts';
+</script>
+
+<style is:global>
+  :root {
+    --navy: #001A4D; --navy-2: #002468; --navy-3: #003087; --azul: #0097D6; --azul-texto: #0074A8;
+    --fondo: #F3F6FB; --tarjeta: #FFFFFF; --tinta: #0E1A33; --suave: #55627A; --linea: #D9E1EE; --hielo: #E6F4FB;
+    --ok: #0F8A5F; --error: #B42318;
+    --display: 'Poppins', 'Poppins Respaldo', Arial, sans-serif;
+    --texto: 'Roboto', 'Roboto Respaldo', Arial, sans-serif;
+  }
+  * { box-sizing: border-box }
+  html, body { margin: 0 }
+  body { background: var(--fondo); color: var(--tinta); font: 400 1rem/1.5 var(--texto); min-height: 100vh; display: flex; flex-direction: column }
+  h1, h2 { font-family: var(--display); font-weight: 700; letter-spacing: -.025em; margin: 0; text-wrap: balance }
+  [hidden] { display: none !important }
+
+  .kit-cab { background: linear-gradient(135deg, var(--navy) 0%, var(--navy-2) 52%, var(--navy-3) 100%); color: #fff;
+    padding-block: 1.25rem; padding-inline: max(1rem, env(safe-area-inset-left, 0px)) }
+  .kit-cab-in { max-width: 72rem; margin: 0 auto; display: flex; flex-wrap: wrap; align-items: center; gap: .75rem 1.5rem }
+  .kit-logo { color: #fff; display: block; line-height: 0 }
+  .kit-logo-svg { width: 8.5rem; height: auto }
+  .kit-titulo { flex: 1 1 14rem }
+  .kit-ceja { margin: 0 0 .15rem; font: 700 .72rem/1 var(--texto); letter-spacing: .2em; text-transform: uppercase; color: #7FD3F5 }
+  .kit-cab h1 { font-size: clamp(1.4rem, 3.2vw, 1.9rem) }
+  .kit-sesion { display: flex; align-items: center; gap: .6rem; font-size: .85rem; color: #D6E2F5 }
+  .kit-sesion button { font: 700 .8rem var(--texto); background: transparent; color: #fff; border: 1px solid rgba(255,255,255,.45); border-radius: 99px; padding: .35rem .8rem; cursor: pointer }
+
+  .kit-main { flex: 1 0 auto; width: 100%; max-width: 72rem; margin: 0 auto; padding: 1.5rem max(1rem, env(safe-area-inset-left, 0px)) 3rem; display: grid; gap: 1.25rem; align-content: start }
+
+  .kit-estado { background: var(--tarjeta); border: 1px solid var(--linea); border-radius: 1rem; padding: 1.5rem; max-width: 30rem; margin: 2rem auto; width: 100% }
+  .kit-estado h2 { font-size: 1.35rem; margin-bottom: .4rem }
+  .kit-estado p { margin: 0 0 .75rem; color: var(--suave) }
+  .kit-estado .ingreso { display: grid; gap: .65rem; margin-top: .5rem }
+  .kit-estado label span { display: block; font-weight: 700; font-size: .85rem; margin-bottom: .25rem; color: var(--tinta) }
+  .kit-estado input { width: 100%; font: inherit; padding: .65rem .75rem; border: 1px solid #C9D3E3; border-radius: .6rem }
+  .kit-estado .kit-ayuda { margin: 0 }
+  .kit-estado .kit-btn { width: 100% }
+
+  .kit-btn { font: 700 .95rem var(--texto); background: var(--azul-texto); color: #fff; border: 0; border-radius: 99px; padding: .7rem 1.25rem; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: .5rem; min-height: 2.75rem }
+  .kit-btn:hover { background: var(--navy-3) }
+  .kit-btn:focus-visible, select:focus-visible, input:focus-visible, summary:focus-visible, .kit-pestanas button:focus-visible { outline: 3px solid var(--azul); outline-offset: 2px }
+  .kit-btn-claro { background: #fff; color: var(--navy); border: 1px solid var(--linea) }
+  .kit-btn-claro:hover { background: var(--hielo) }
+  .kit-btn-grande { font-size: 1.05rem; padding: .85rem 1.6rem; min-height: 3.1rem }
+  .kit-btn[disabled] { opacity: .55; cursor: progress }
+  .kit-ayuda { font-size: .82rem; color: var(--suave) }
+
+  .kit-otra { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem 1rem; background: var(--hielo); border: 1px solid #B9E0F2; border-radius: .9rem; padding: .75rem 1rem }
+  .kit-otra label { font-weight: 700; font-size: .9rem }
+  .kit-otra select { flex: 1 1 14rem; font: inherit; padding: .5rem .6rem; border: 1px solid #B9E0F2; border-radius: .55rem; background: #fff; color: var(--tinta) }
+
+  .kit-persona { display: flex; flex-wrap: wrap; align-items: center; gap: 1rem 1.25rem; background: var(--tarjeta); border: 1px solid var(--linea); border-radius: 1rem; padding: 1rem 1.25rem }
+  .kit-persona img { width: 5.5rem; height: 5.5rem; border-radius: 50%; object-fit: cover; border: 3px solid var(--azul); background: var(--hielo) }
+  .kit-datos { flex: 1 1 14rem; min-width: 0 }
+  .kit-datos h2 { font-size: 1.35rem }
+  .kit-datos p { margin: .1rem 0 0; color: var(--suave) }
+  .kit-contacto { display: flex; flex-wrap: wrap; gap: .1rem 1rem; font-size: .9rem; overflow-wrap: anywhere }
+
+  .kit-form { background: var(--tarjeta); border: 1px solid var(--linea); border-radius: 1rem; padding: 1.1rem 1.25rem; display: grid; gap: .9rem }
+  .kit-nota { margin: 0; font-weight: 500 }
+  .kit-campos { display: grid; grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr)); gap: .8rem 1rem }
+  .kit-campos label { display: grid; gap: .3rem; font-weight: 700; font-size: .85rem }
+  .kit-campos input:not([type=file]) { font: 400 1rem var(--texto); padding: .6rem .7rem; border: 1px solid #C9D3E3; border-radius: .55rem }
+  .kit-campo-foto { display: grid; gap: .3rem; min-width: 0 }
+  .kit-rotulo { font-weight: 700; font-size: .85rem }
+  .kit-foto-fila { display: flex; align-items: center; gap: .75rem }
+  .kit-foto-fila img { width: 3rem; height: 3rem; border-radius: 50%; object-fit: cover; border: 2px solid var(--azul); background: var(--hielo) }
+  .kit-btn-chico { font-size: .85rem; padding: .45rem 1rem; min-height: 2.4rem }
+  .kit-oculto { position: absolute; width: 1px; height: 1px; opacity: 0; overflow: hidden; clip: rect(0 0 0 0) }
+  .kit-foto-fila:has(.kit-oculto:focus-visible) label { outline: 3px solid var(--azul); outline-offset: 2px }
+  .kit-fila { display: flex; flex-wrap: wrap; align-items: center; gap: .6rem }
+
+  .kit-piezas { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: 1.25rem; align-items: start }
+  .kit-pieza { background: var(--tarjeta); border: 1px solid var(--linea); border-radius: 1rem; padding: 1.25rem; display: grid; gap: 1rem; min-width: 0 }
+  .kit-pieza-cab h2 { font-size: 1.2rem }
+  .kit-pieza-cab p { margin: .25rem 0 0; color: var(--suave); font-size: .9rem }
+  .kit-tarjeta { background: var(--fondo); border-radius: .8rem; padding: 1rem; display: grid; place-items: center }
+  .kit-tarjeta img { width: 100%; max-width: 15.5rem; height: auto; border-radius: .9rem; box-shadow: 0 .75rem 2rem rgba(0,26,77,.18) }
+  .kit-tarjeta img:not([src]) { aspect-ratio: 620 / 1200; background: var(--hielo) }
+  .kit-acciones { display: flex; flex-wrap: wrap; align-items: center; gap: .6rem }
+  .kit-firma { background: #fff; border: 1px solid var(--linea); border-radius: .8rem; padding: 1rem; overflow: hidden }
+  #kit-firma-escala { transform-origin: top left }
+  #kit-firma { width: 520px }
+  .kit-solo-cel { display: none }
+
+  .kit-pasos { border-top: 1px solid var(--linea); padding-top: .75rem }
+  .kit-pasos summary { cursor: pointer; font-weight: 700; color: var(--azul-texto) }
+  .kit-pestanas { display: flex; flex-wrap: wrap; gap: .4rem; margin: .75rem 0 .25rem }
+  .kit-pestanas button { font: 700 .82rem var(--texto); border: 1px solid var(--linea); background: #fff; color: var(--navy); border-radius: 99px; padding: .4rem .8rem; cursor: pointer }
+  .kit-pestanas button[aria-selected="true"] { background: var(--navy); color: #fff; border-color: var(--navy) }
+  .kit-pasos ol { margin: .5rem 0; padding-left: 1.2rem; line-height: 1.7 }
+
+  .kit-motores { position: fixed; left: -10000px; top: 0; width: 1200px; height: 900px; overflow: hidden; pointer-events: none }
+  .kit-motores iframe { width: 1200px; height: 900px; border: 0 }
+
+  @media (max-width: 860px) {
+    .kit-piezas { grid-template-columns: minmax(0, 1fr) }
+    .kit-solo-cel { display: block }
+    .kit-acciones .kit-btn-grande { flex: 1 1 100% }
+    .kit-acciones .kit-btn-claro { flex: 1 1 100% }
+    .kit-persona .kit-btn { width: 100% }
+  }
+  @media (prefers-reduced-motion: reduce) { * { transition: none !important } }
+</style>

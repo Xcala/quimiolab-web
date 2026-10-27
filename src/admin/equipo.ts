@@ -223,9 +223,10 @@ function conectarFirma(db: Firestore, usuario: string, aviso: (t: string) => voi
 }
 
 async function iniciar() {
-  if (!herramienta || !firebaseConfig.apiKey) return;
+  // dentro de /admin/mi-kit/ las herramientas solo dibujan: el ingreso y los datos los maneja src/admin/kit.ts
+  if (!herramienta || !firebaseConfig.apiKey || new URLSearchParams(location.search).has('embed')) return;
   const barra = montarBarra();
-  const app = initializeApp(firebaseConfig, 'equipo');
+  const app = initializeApp(firebaseConfig, 'admin');
   const auth = getAuth(app);
   const db = getFirestore(app);
   const error = await completarEnlace(auth);
