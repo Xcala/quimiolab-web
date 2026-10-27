@@ -11,3 +11,6 @@ archivo/
 linea-base/
 # Metadatos de Google Drive
 desktop.ini
+
+# Fotos del equipo para la firma (las genera scripts/fotos_firma.mjs en cada build desde Firestore)
+public/firma/fotos/

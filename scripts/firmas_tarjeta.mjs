@@ -89,7 +89,19 @@ f = cambiarImagen(f, 'id="logo-mini"', logoColor600);
 f = cambiarImagen(f, 'GAF_RECURSOS = {', logoColor600);
 f = cambiar(f, 'logoProporcion: 0.164167', `logoProporcion: ${PROPORCION_LOGO}`);
 f = cambiarImagen(f, '  qr: "', await qrRespaldo(f, WEB_URL));
+// el celular se muestra como WhatsApp (ícono propio, scripts/firmas_tarjeta/whatsapp.svg)
+const whatsapp = uri(await sharp(join(raiz, 'scripts/firmas_tarjeta/whatsapp.svg'), { density: 600 }).resize(96, 96).png().toBuffer());
+f = cambiarImagen(f, '"cel": "', whatsapp);
 for (const icono of ['pbx', 'cel', 'correo', 'direccion', 'web']) f = cambiarImagen(f, `"${icono}": "`, await tenir(imagenTras(f, `"${icono}": "`), ACENTO));
+// Firma de «Mi firma y mi tarjeta» (src/admin/kit.ts): logo con placa blanca (se ve en modo oscuro) e íconos alojados en el sitio
+mkdirSync(join(raiz, 'public/firma'), { recursive: true });
+for (const [archivo, clave] of [['whatsapp', 'cel'], ['correo', 'correo'], ['pbx', 'pbx'], ['web', 'web']])
+  writeFileSync(join(raiz, 'public/firma', archivo + '.png'), await sharp(b64(imagenTras(f, `"${clave}": "`))).resize(32, 32).png({ compressionLevel: 9 }).toBuffer());
+{
+  const ancho = 240, alto = Math.round(ancho * 841.44 / 5102.36), padX = 12, padY = 10;
+  const placa = Buffer.from(`<svg width="${ancho + padX * 2}" height="${alto + padY * 2}"><rect width="100%" height="100%" rx="8" fill="#fff"/></svg>`);
+  writeFileSync(join(raiz, 'public/firma/logo.png'), await sharp(placa).composite([{ input: b64(await logo(NAVY, ancho)), left: padX, top: padY }]).png({ compressionLevel: 9 }).toBuffer());
+}
 f = cambiar(f, 'ext: "000",', 'ext: "",'); // la extensión la pone cada persona
 f = cambiar(f, 'var LLAVE = "ga_firmas_v2";', 'var LLAVE = "ql_firmas_v1";');
 f = cambiar(f, 'pbx: "PBX: +57 (601) 746 0503"', `pbx: "PBX: ${PBX}"`);
@@ -103,6 +115,8 @@ let t = leer('Tarjeta_');
 t = cambiarImagen(t, 'id="logo-mini"', logoColor600);
 t = cambiarImagen(t, 'GA_RECURSOS = {', logoColor1040);
 t = cambiarImagen(t, 'logoBlanco: "', logoBlanco1040);
+t = cambiarImagen(t, 'telefono: "', whatsapp);
+t = cambiarImagen(t, 'telefonoOscuro: "', whatsapp);
 for (const icono of ['telefonoOscuro', 'correoOscuro']) t = cambiarImagen(t, `${icono}: "`, await tenir(imagenTras(t, `${icono}: "`), NAVY));
 t = cambiar(t, 'var LLAVE = "ga_tarjeta_virtual_v2";', 'var LLAVE = "ql_tarjeta_virtual_v1";');
 t = cambiar(t, 'var LLAVE_ANTERIOR = "ga_tarjeta_virtual_v1";', 'var LLAVE_ANTERIOR = "ql_tarjeta_virtual_v0";');

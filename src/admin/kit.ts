@@ -1,8 +1,8 @@
 /**
  * /admin/mi-kit/ — «Mi firma y mi tarjeta». Una pantalla, cero decisiones de diseño: la persona entra con su correo,
  * se reconoce por su ficha en Firestore «equipo» y obtiene su tarjeta (imagen + contacto) y su firma (copiar y pegar).
- * El dibujo lo hacen las herramientas generadas (/admin/tarjeta/ y /admin/firmas/) cargadas en iframes invisibles
- * con ?embed, a las que se les pasa la persona con el diseño de marca fijo.
+ * La tarjeta la dibuja la herramienta generada /admin/tarjeta/ (iframe invisible con ?embed) con el diseño de marca
+ * fijo; la firma se arma aquí (htmlFirma) con imágenes alojadas en /firma/.
  */
 import { initializeApp } from 'firebase/app';
 import { getAuth, onAuthStateChanged, signOut, type User } from 'firebase/auth';
@@ -15,9 +15,6 @@ type Persona = { id: string; nombre: string; cargo: string; correo: string; cel:
 // Diseño de marca fijo (los valores por defecto de las herramientas)
 const AJUSTES_TARJETA = { color: '#001A4D', invertido: false, fuente: 1, foto: 100, logo: 100, qr: 100, qrTipo: 'vcard', caso: 'tal-cual',
   logoPropio: null, visual: 'marca', patron: 'red-molecular', acento: '#0097D6', qlupa: true, endoso: true };
-const EMPRESA_FIRMA = { empresa: 'Quimiolab', pbx: 'PBX: +57 (601) 805 4082', ext: '', direccion: 'Calle 77 # 28B-13, Santa Sofía · Bogotá D.C., Colombia',
-  web: 'quimiolab.com', webUrl: 'https://www.quimiolab.com', extra1: '', extra2: '', lema: 'Transformando la Experiencia, todos los días.',
-  aviso: 'Este mensaje y sus archivos adjuntos son confidenciales y de uso exclusivo de su destinatario.', qr: 'https://www.quimiolab.com', caso: 'tal-cual' };
 
 const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T;
 const esc = (t: string) => t.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;');
@@ -34,7 +31,7 @@ function estado(html: string) {
 }
 
 /* ── motores de dibujo: las dos herramientas en iframes invisibles ── */
-let motores: Promise<{ t: any; f: any }> | null = null;
+let motores: Promise<{ t: any }> | null = null;
 function cargarMotores() {
   if (motores) return motores;
   const caja = document.querySelector('.kit-motores')!;
@@ -49,7 +46,7 @@ function cargarMotores() {
     });
     caja.append(fr);
   });
-  motores = Promise.all([abrir('/admin/tarjeta/?embed', 'GA_APP'), abrir('/admin/firmas/?embed', 'GAF_APP')]).then(([t, f]) => ({ t, f }));
+  motores = abrir('/admin/tarjeta/?embed', 'GA_APP').then((t) => ({ t }));
   return motores;
 }
 
@@ -71,17 +68,58 @@ async function lienzoTarjeta(t: any, p: Persona, k: number) {
 }
 
 /** Arma la firma de la persona en el motor y devuelve su HTML. */
-async function htmlFirma(f: any, p: Persona) {
-  const F = f.GAF_APP, R = f.GAF_RECURSOS;
-  const diseno = p.foto ? 'foto' : 'logo';
-  F.disenos[diseno] = f.GAF.porDefecto(diseno);
-  Object.assign(F.datos, EMPRESA_FIRMA, { nombre: p.nombre, cargo: p.cargo, cel: p.cel || '', correo: p.correo });
-  F.recursos.foto = p.foto || R.foto;
-  if (F.actual !== diseno) (f.document.querySelector(`[data-estructura="${diseno}"]`) as HTMLElement | null)?.click();
-  F.refrescarTodo?.(); F.pintar();
-  await espera(350); // la banda de marca se dibuja aparte
-  F.pintar();
-  return (f.document.getElementById('vista') as HTMLElement).innerHTML;
+/* ── firma de correo: un solo bloque (480 px), HTML de tablas con estilos en línea, imágenes alojadas en el sitio ── */
+// En producción las imágenes salen de www.quimiolab.com/firma/ (logo e íconos fijos; fotos que hornea
+// scripts/fotos_firma.mjs en cada build). Si la foto de alguien cambió y aún no se publica, va incrustada.
+const SITIO = location.hostname.endsWith('quimiolab.com') ? 'https://www.quimiolab.com' : location.origin;
+const PBX = '+57 (601) 805 4082';
+
+async function huella(t: string) {
+  const b = await crypto.subtle.digest('SHA-1', new TextEncoder().encode(t));
+  return [...new Uint8Array(b)].map((x) => x.toString(16).padStart(2, '0')).join('').slice(0, 10);
+}
+
+/** Foto redonda con aro azul (como la de la tarjeta), lista para Outlook, que no redondea esquinas. */
+async function fotoFirma(p: Persona): Promise<string | null> {
+  if (!p.foto) return null;
+  const ruta = `/firma/fotos/${p.id}-${await huella(p.foto)}.png`;
+  try { if ((await fetch(ruta, { method: 'HEAD' })).ok) return SITIO + ruta; } catch { /* sin red: se incrusta */ }
+  const im = new Image(); im.src = p.foto; await cargada(im);
+  const L = 192, A = 6, cv = document.createElement('canvas'); cv.width = cv.height = L;
+  const c = cv.getContext('2d')!;
+  c.fillStyle = '#FFFFFF'; c.beginPath(); c.arc(L / 2, L / 2, L / 2, 0, Math.PI * 2); c.fill();
+  c.save(); c.beginPath(); c.arc(L / 2, L / 2, L / 2 - A, 0, Math.PI * 2); c.clip(); c.drawImage(im, A, A, L - A * 2, L - A * 2); c.restore();
+  c.strokeStyle = '#0097D6'; c.lineWidth = A; c.beginPath(); c.arc(L / 2, L / 2, L / 2 - A / 2, 0, Math.PI * 2); c.stroke();
+  return cv.toDataURL('image/png');
+}
+
+async function htmlFirma(p: Persona) {
+  const foto = await fotoFirma(p);
+  const fuente = 'font-family:Arial,Helvetica,sans-serif;';
+  const dig = p.cel.replace(/\D/g, ''), wa = dig.length === 10 ? '57' + dig : dig;
+  const icono = (archivo: string, alt: string) => `<img src="${SITIO}/firma/${archivo}.png" width="16" height="16" alt="${alt}" style="display:block;border:0;width:16px;height:16px;">`;
+  const dato = (archivo: string, alt: string, html: string) =>
+    `<td style="padding:0 6px 6px 0;vertical-align:middle;width:16px;">${icono(archivo, alt)}</td><td style="${fuente}font-size:13px;line-height:18px;color:#1F2A44;padding:0 18px 6px 0;vertical-align:middle;white-space:nowrap;">${html}</td>`;
+  const enlace = (href: string, texto: string) => `<a href="${href}" style="color:#1F2A44;text-decoration:none;">${esc(texto)}</a>`;
+  const filas = [
+    p.cel ? dato('whatsapp', 'WhatsApp', enlace('https://wa.me/' + wa, p.cel)) + dato('pbx', 'PBX', esc(PBX)) : dato('pbx', 'PBX', esc(PBX)),
+    p.correo ? dato('correo', 'Correo', enlace('mailto:' + p.correo, p.correo)) : '',
+    dato('web', 'Sitio web', enlace('https://www.quimiolab.com', 'quimiolab.com')),
+  ].filter(Boolean).map((f) => `<tr>${f}</tr>`).join('');
+  const colFoto = foto
+    ? `<td style="padding:0 16px 0 0;vertical-align:top;width:96px;"><img src="${foto}" width="96" height="96" alt="Foto de ${esc(p.nombre)}" style="display:block;border:0;width:96px;height:96px;"></td>`
+    : '';
+  return `<table cellpadding="0" cellspacing="0" border="0" role="presentation" style="border-collapse:collapse;${fuente}color:#001A4D;max-width:480px;">
+<tr>${colFoto}<td style="padding:0 0 0 16px;border-left:3px solid #0097D6;vertical-align:top;">
+<div style="${fuente}font-size:17px;line-height:22px;font-weight:bold;color:#001A4D;">${esc(p.nombre)}</div>
+<div style="${fuente}font-size:13px;line-height:18px;color:#0074A8;padding:0 0 10px 0;">${esc(p.cargo)}</div>
+<table cellpadding="0" cellspacing="0" border="0" role="presentation" style="border-collapse:collapse;">${filas}</table>
+</td></tr>
+<tr><td colspan="${foto ? 2 : 1}" style="padding:12px 0 0 0;"><table cellpadding="0" cellspacing="0" border="0" role="presentation" style="border-collapse:collapse;border-top:1px solid #D9E1EE;width:100%;"><tr>
+<td style="padding:10px 12px 0 0;vertical-align:middle;width:132px;"><a href="https://www.quimiolab.com" style="text-decoration:none;"><img src="${SITIO}/firma/logo.png" width="132" height="30" alt="Quimiolab" style="display:block;border:0;width:132px;height:30px;"></a></td>
+<td style="padding:10px 0 0 0;vertical-align:middle;${fuente}font-size:11px;line-height:15px;color:#4A5878;">Una empresa de <b style="color:#001A4D;">SD Biosensor</b></td>
+</tr></table></td></tr>
+</table>`;
 }
 
 /* ── pintar la persona elegida ── */
@@ -91,7 +129,7 @@ let turno = 0;
 function escalarFirma() {
   const marco = $('kit-firma-marco'), escala = $('kit-firma-escala'), firma = $('kit-firma');
   const ancho = marco.clientWidth - 32;
-  const s = Math.min(1, ancho / 520);
+  const s = Math.min(1, ancho / 480);
   escala.style.transform = s < 1 ? `scale(${s})` : '';
   escala.style.height = s < 1 ? firma.offsetHeight * s + 'px' : '';
 }
@@ -108,11 +146,11 @@ async function mostrar(p: Persona) {
   const botones = ['kit-bajar-tarjeta', 'kit-contacto', 'kit-copiar'].map((id) => $<HTMLButtonElement>(id));
   botones.forEach((b) => (b.disabled = true));
   try {
-    const { t, f } = await cargarMotores();
+    const { t } = await cargarMotores();
     const cv = await lienzoTarjeta(t, p, 1.5);
     if (mio !== turno) return;
     $<HTMLImageElement>('kit-tarjeta').src = cv.toDataURL('image/jpeg', 0.9);
-    const html = await htmlFirma(f, p);
+    const html = await htmlFirma(p);
     if (mio !== turno) return;
     $('kit-firma').innerHTML = html;
     escalarFirma();
