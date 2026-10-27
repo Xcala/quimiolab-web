@@ -127,6 +127,14 @@ export function marcaFirma(f, { logoBlanco, logoColor, foto }) {
   for (const v of ['b', 'x']) f = f.split(`${v}.textContent.trim()`).join(`(${v}.querySelector("b") || ${v}).textContent.trim()`);
   f = cambiar(f, '  aplicarControles();\n  pintar();\n\n  window.GAF_APP = {',
     '  aplicarControles();\n  pintar();\n  if (document.fonts && document.fonts.ready) document.fonts.ready.then(function () { recursos.bandaClave = null; pintar(); });\n\n  window.GAF_APP = {');
+  // el celular es WhatsApp: el número abre el chat (wa.me, con indicativo de Colombia si falta)
+  f = cambiar(f, '    if (id === "cel") return esc(d.cel);', [
+    '    if (id === "cel") {',
+    '      var dig = String(d.cel || "").replace(/\\D/g, "");',
+    '      if (!dig) return "";',
+    '      if (dig.length === 10) dig = "57" + dig;',
+    `      return '<a href="https://wa.me/' + dig + '" style="color:' + m.tinta + ';text-decoration:none;">' + esc(d.cel) + "</a>";`,
+    '    }'].join('\n'));
   // src/admin/equipo.ts encadena su aviso al de la capa de guardado para subir los cambios a Firestore
   f = cambiar(f, '    set alGuardar(f) { alGuardar = f; },', '    get alGuardar() { return alGuardar; },\n    set alGuardar(f) { alGuardar = f; },');
   return f;

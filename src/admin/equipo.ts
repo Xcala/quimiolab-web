@@ -179,7 +179,7 @@ function conectarFirma(db: Firestore, usuario: string, aviso: (t: string) => voi
 
   const aplicar = (p: Persona) => {
     aplicando = true;
-    Object.assign(A.datos, { nombre: p.nombre, cargo: p.cargo, cel: p.cel ? 'Cel. ' + p.cel : '', correo: p.correo });
+    Object.assign(A.datos, { nombre: p.nombre, cargo: p.cargo, cel: p.cel || '', correo: p.correo });
     A.recursos.foto = p.foto || R.foto;
     document.getElementById('foto-mini')?.setAttribute('src', A.recursos.foto);
     A.refrescarTodo?.(); A.pintar(); A.guardar();

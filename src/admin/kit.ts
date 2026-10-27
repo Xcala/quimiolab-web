@@ -75,7 +75,7 @@ async function htmlFirma(f: any, p: Persona) {
   const F = f.GAF_APP, R = f.GAF_RECURSOS;
   const diseno = p.foto ? 'foto' : 'logo';
   F.disenos[diseno] = f.GAF.porDefecto(diseno);
-  Object.assign(F.datos, EMPRESA_FIRMA, { nombre: p.nombre, cargo: p.cargo, cel: p.cel ? 'Cel. ' + p.cel : '', correo: p.correo });
+  Object.assign(F.datos, EMPRESA_FIRMA, { nombre: p.nombre, cargo: p.cargo, cel: p.cel || '', correo: p.correo });
   F.recursos.foto = p.foto || R.foto;
   if (F.actual !== diseno) (f.document.querySelector(`[data-estructura="${diseno}"]`) as HTMLElement | null)?.click();
   F.refrescarTodo?.(); F.pintar();
