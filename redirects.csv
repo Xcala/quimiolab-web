@@ -324,3 +324,5 @@ origen,destino,codigo
 /perfil/,/,301
 /mi-kit,/admin/mi-kit/,302
 /mi-kit/,/admin/mi-kit/,302
+/producto/genemap-npm1-mutabcd-mutation-detection-genemap-flt3-itd-d835y-mutation-detection/,/producto/genemap-npm1-mutabcd-mutation-detection/,301
+/producto/genemap-somatic-mutation-detection-kit-ruo-jak2-v617f-mutation-detection-kit-genemaptm-fip1l1-pdgfra-detection/,/producto/genemaptm-fip1l1-pdgfra-detection/,301
