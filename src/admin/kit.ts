@@ -73,11 +73,12 @@ async function lienzoTarjeta(t: any, p: Persona, k: number) {
 }
 
 /** Arma la firma de la persona en el motor y devuelve su HTML. */
-/* ── firma de correo: un solo bloque (480 px), HTML de tablas con estilos en línea, imágenes alojadas en el sitio ── */
+/* ── firma de correo: un solo bloque (500 px), HTML de tablas con estilos en línea, imágenes alojadas en el sitio ── */
 // En producción las imágenes salen de www.quimiolab.com/firma/ (logo e íconos fijos; fotos que hornea
 // scripts/fotos_firma.mjs en cada build). Si la foto de alguien cambió y aún no se publica, va incrustada.
 const SITIO = location.hostname.endsWith('quimiolab.com') ? 'https://www.quimiolab.com' : location.origin;
 const PBX = '+57 (601) 805 4082';
+const ANCHO_FIRMA = 500;
 const DIRECCION = 'Calle 77 # 28B-13, Bogotá';
 const MAPA = 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent('Quimiolab, Calle 77 # 28B-13, Santa Sofía, Bogotá');
 
@@ -117,33 +118,42 @@ async function qrFirma(t: any, p: Persona): Promise<string> {
 async function htmlFirma(t: any, p: Persona) {
   const [foto, qr] = await Promise.all([fotoFirma(p), qrFirma(t, p)]);
   const fuente = 'font-family:Arial,Helvetica,sans-serif;';
-  const dig = p.cel.replace(/\D/g, ''), wa = dig.length === 10 ? '57' + dig : dig;
-  const icono = (archivo: string, alt: string) => `<img src="${SITIO}/firma/${archivo}.png" width="16" height="16" alt="${alt}" style="display:block;border:0;width:16px;height:16px;">`;
-  const dato = (archivo: string, alt: string, html: string) =>
-    `<td style="padding:0 6px 6px 0;vertical-align:middle;width:16px;">${icono(archivo, alt)}</td><td style="${fuente}font-size:13px;line-height:18px;color:#1F2A44;padding:0 18px 6px 0;vertical-align:middle;white-space:nowrap;">${html}</td>`;
-  const enlace = (href: string, texto: string) => `<a href="${href}" style="color:#1F2A44;text-decoration:none;">${esc(texto)}</a>`;
+  const dig = p.cel.replace(/D/g, ''), wa = dig.length === 10 ? '57' + dig : dig;
+  const img = (src: string, w: number, h: number, alt: string, extra = '') =>
+    `<img src="${src}" width="${w}" height="${h}" alt="${alt}" style="display:block;border:0;width:${w}px;height:${h}px;${extra}">`;
+  // fila de contacto: ícono blanco en círculo azul (como en la tarjeta) + dato enlazado
+  const dato = (icono: string, alt: string, href: string, texto: string) =>
+    `<tr><td style="padding:0 8px 6px 0;vertical-align:middle;width:22px;">${img(`${SITIO}/firma/i-${icono}.png`, 22, 22, alt)}</td>` +
+    `<td style="padding:0 0 6px 0;vertical-align:middle;white-space:nowrap;"><a href="${href}" style="${fuente}font-size:12px;line-height:16px;color:#FFFFFF;text-decoration:none;">${esc(texto)}</a></td></tr>`;
   const filas = [
-    p.cel ? dato('whatsapp', 'WhatsApp', enlace('https://wa.me/' + wa, p.cel)) : '',
-    dato('pbx', 'Teléfono', enlace('tel:+576018054082', PBX)),
-    p.correo ? dato('correo', 'Correo', enlace('mailto:' + p.correo, p.correo)) : '',
-    dato('direccion', 'Dirección', enlace(MAPA, DIRECCION)),
-    dato('web', 'Sitio web', enlace('https://www.quimiolab.com', 'quimiolab.com')),
-  ].filter(Boolean).map((f) => `<tr>${f}</tr>`).join('');
+    p.cel ? dato('whatsapp', 'WhatsApp', 'https://wa.me/' + wa, p.cel) : '',
+    dato('telefono', 'Teléfono', 'tel:+576018054082', PBX),
+    p.correo ? dato('correo', 'Correo', 'mailto:' + p.correo, p.correo) : '',
+    dato('direccion', 'Dirección', MAPA, DIRECCION),
+  ].join('');
   const colFoto = foto
-    ? `<td style="padding:0 16px 0 0;vertical-align:top;width:96px;"><img src="${foto}" width="96" height="96" alt="Foto de ${esc(p.nombre)}" style="display:block;border:0;width:96px;height:96px;"></td>`
+    ? `<td style="padding:0 14px 0 0;vertical-align:top;width:80px;">${img(foto, 80, 80, 'Foto de ' + esc(p.nombre))}</td>`
     : '';
-  return `<table cellpadding="0" cellspacing="0" border="0" role="presentation" style="border-collapse:collapse;${fuente}color:#001A4D;max-width:480px;">
-<tr>${colFoto}<td style="padding:0 0 0 16px;border-left:3px solid #0097D6;vertical-align:top;">
-<div style="${fuente}font-size:17px;line-height:22px;font-weight:bold;color:#001A4D;">${esc(p.nombre)}</div>
-<div style="${fuente}font-size:13px;line-height:18px;color:#0074A8;padding:0 0 10px 0;">${esc(p.cargo)}</div>
-<table cellpadding="0" cellspacing="0" border="0" role="presentation" style="border-collapse:collapse;">${filas}</table>
-</td></tr>
-<tr><td colspan="${foto ? 2 : 1}" style="padding:12px 0 0 0;"><table cellpadding="0" cellspacing="0" border="0" role="presentation" style="border-collapse:collapse;border-top:1px solid #D9E1EE;width:100%;"><tr>
-<td style="padding:12px 12px 0 0;vertical-align:middle;"><a href="https://www.quimiolab.com" style="text-decoration:none;"><img src="${SITIO}/firma/logo.png" width="132" height="30" alt="Quimiolab" style="display:block;border:0;width:132px;height:30px;"></a>
-<div style="${fuente}font-size:11px;line-height:15px;color:#4A5878;padding:6px 0 0 0;white-space:nowrap;">Una empresa de <b style="color:#001A4D;">SD Biosensor</b></div></td>
-<td style="padding:12px 10px 0 0;vertical-align:middle;text-align:right;${fuente}font-size:11px;line-height:15px;color:#4A5878;white-space:nowrap;">Escanea y guarda<br>mi contacto</td>
-<td style="padding:12px 0 0 0;vertical-align:middle;width:${QR_LADO}px;"><img src="${qr}" width="${QR_LADO}" height="${QR_LADO}" alt="Código QR con el contacto de ${esc(p.nombre)}" style="display:block;border:0;width:${QR_LADO}px;height:${QR_LADO}px;"></td>
+  // franja blanca con logo y endoso + bloque navy de marca (bgcolor de respaldo para Outlook, degradado donde se pueda)
+  return `<table cellpadding="0" cellspacing="0" border="0" role="presentation" width="${ANCHO_FIRMA}" style="border-collapse:separate;${fuente}width:${ANCHO_FIRMA}px;max-width:${ANCHO_FIRMA}px;">
+<tr><td bgcolor="#FFFFFF" style="background:#FFFFFF;padding:14px 20px 12px 20px;border:1px solid #D9E1EE;border-bottom:0;border-radius:14px 14px 0 0;">
+<table cellpadding="0" cellspacing="0" border="0" role="presentation" width="100%" style="border-collapse:collapse;"><tr>
+<td style="vertical-align:middle;"><a href="https://www.quimiolab.com" style="text-decoration:none;">${img(`${SITIO}/firma/marca.png`, 236, 34, 'Quimiolab, una empresa de SD Biosensor')}</a></td>
+<td style="vertical-align:middle;text-align:right;white-space:nowrap;"><a href="https://www.quimiolab.com" style="${fuente}font-size:12px;line-height:16px;font-weight:bold;color:#0074A8;text-decoration:none;">quimiolab.com</a></td>
 </tr></table></td></tr>
+<tr><td bgcolor="#002468" style="background-color:#002468;background-image:linear-gradient(135deg,#001A4D 0%,#002468 52%,#003087 100%);padding:18px 20px 14px 20px;border-radius:0 0 14px 14px;">
+<table cellpadding="0" cellspacing="0" border="0" role="presentation" width="100%" style="border-collapse:collapse;"><tr>${colFoto}
+<td style="vertical-align:top;">
+<div style="${fuente}font-size:17px;line-height:21px;font-weight:bold;color:#FFFFFF;">${esc(p.nombre)}</div>
+<table cellpadding="0" cellspacing="0" border="0" role="presentation" style="border-collapse:collapse;"><tr><td height="3" width="28" bgcolor="#00CDF4" style="background:#00CDF4;height:3px;width:28px;font-size:0;line-height:0;border-radius:2px;">&nbsp;</td></tr></table>
+<div style="${fuente}font-size:12px;line-height:16px;color:#BFD3EE;padding:5px 0 12px 0;">${esc(p.cargo)}</div>
+<table cellpadding="0" cellspacing="0" border="0" role="presentation" style="border-collapse:collapse;">${filas}</table>
+</td>
+<td style="padding:0 0 0 14px;vertical-align:top;width:${QR_LADO + 8}px;text-align:center;">
+<table cellpadding="0" cellspacing="0" border="0" role="presentation" style="border-collapse:separate;"><tr><td bgcolor="#FFFFFF" style="background:#FFFFFF;padding:4px;border-radius:10px;">${img(qr, QR_LADO, QR_LADO, 'Código QR con el contacto de ' + esc(p.nombre))}</td></tr></table>
+<div style="${fuente}font-size:10px;line-height:13px;color:#BFD3EE;padding:6px 0 0 0;">Escanéame para guardar mi contacto</div>
+</td></tr></table>
+</td></tr>
 </table>`;
 }
 
@@ -154,7 +164,7 @@ let turno = 0;
 function escalarFirma() {
   const marco = $('kit-firma-marco'), escala = $('kit-firma-escala'), firma = $('kit-firma');
   const ancho = marco.clientWidth - 32;
-  const s = Math.min(1, ancho / 480);
+  const s = Math.min(1, ancho / ANCHO_FIRMA);
   escala.style.transform = s < 1 ? `scale(${s})` : '';
   escala.style.height = s < 1 ? firma.offsetHeight * s + 'px' : '';
 }

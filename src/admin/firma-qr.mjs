@@ -16,5 +16,5 @@ export function vcardFirma(p) {
 }
 
 /** Lado del QR en la firma (px) y escala del PNG (más nítido en pantallas densas). */
-export const QR_LADO = 96;
+export const QR_LADO = 84;
 export const QR_ESCALA = 3;
