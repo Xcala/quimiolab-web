@@ -167,6 +167,7 @@ function escalarFirma() {
   const s = Math.min(1, ancho / ANCHO_FIRMA);
   escala.style.transform = s < 1 ? `scale(${s})` : '';
   escala.style.height = s < 1 ? firma.offsetHeight * s + 'px' : '';
+  escala.style.width = s < 1 ? ANCHO_FIRMA * s + 'px' : '';
 }
 
 async function mostrar(p: Persona) {
