@@ -1675,8 +1675,8 @@
             "value": "nosniff"
           },
           {
-            "key": "X-Frame-Options",
-            "value": "SAMEORIGIN"
+            "key": "Content-Security-Policy",
+            "value": "frame-ancestors 'self' https://app.braindy.co https://braindy-app-staging.web.app"
           },
           {
             "key": "Referrer-Policy",
