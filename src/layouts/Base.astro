@@ -46,6 +46,8 @@ const bloques = [organizacion(), sitioWeb(), ...jsonld];
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
+    {/* Braindy App abre el sitio directo en su editor ({path} = la página que se está viendo). */}
+    <meta name="braindy-editor" content="{path}?edit" />
     <title>{titulo}</title>
     <meta name="description" content={descripcion} />
     <meta name="robots" content={robots} />
@@ -153,7 +155,7 @@ const bloques = [organizacion(), sitioWeb(), ...jsonld];
     <BotonWhatsApp />
     <BotonArriba />
     {/* Braindy App: señala en esta página el ajuste que se elige en su triage (solo responde dentro del visor de Braindy). */}
-    <script is:inline src="/braindy-bridge.js" defer></script>
+    <script is:inline src="/braindy-bridge.js?v=3" defer></script>
     <script>
       import '../scripts/contenido.ts';
       import '../scripts/motion.ts';

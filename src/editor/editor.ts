@@ -12,7 +12,7 @@
  *   el «Historial» permite cargar una versión (o el diseño original) como borrador.
  */
 import { initializeApp } from 'firebase/app';
-import { getAuth, onAuthStateChanged, signOut, type User } from 'firebase/auth';
+import { getAuth, onAuthStateChanged, signInWithCustomToken, signOut, type User } from 'firebase/auth';
 import { completarEnlace, formularioIngreso } from './ingreso';
 import { getFirestore, writeBatch, doc, setDoc, getDocs, collection, query, where, serverTimestamp, type Firestore } from 'firebase/firestore';
 import './editor.css';
@@ -60,6 +60,11 @@ export async function iniciar(main: HTMLElement, pagina: string) {
   const app = initializeApp(demo ? { apiKey: 'demo', projectId: 'demo' } : firebaseConfig);
   const auth = getAuth(app);
   const db = getFirestore(app);
+  // Braindy App entrega la sesión de quien ya entró allá (mismo correo verificado): no tiene que volver a entrar.
+  // Solo llega por el puente (public/braindy-bridge.js), y solo desde app.braindy.co. La lista ADMINS sigue decidiendo quién edita.
+  (window as unknown as { braindySignIn?: (t: string) => Promise<void> }).braindySignIn = async (token) => {
+    if (!auth.currentUser) await signInWithCustomToken(auth, token);
+  };
   let arrancado = false;
   if (demo) { arrancar({ email: 'demo@braindy.co', uid: 'demo' } as User, db, true, toast, main, pagina).catch(console.error); return; }
 
