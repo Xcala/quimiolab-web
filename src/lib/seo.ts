@@ -51,16 +51,27 @@ export const productoLd = (p: { nombre: string; url: string; resumen: string; im
   manufacturer: p.marca_nombre ? { '@type': 'Organization', name: p.marca_nombre } : undefined,
 });
 
-export const articuloLd = (a: { titulo: string; url: string; fecha: string; modificado: string; resumen: string; imagen: any }) => ({
+const abs = (src?: string) => (src && src.startsWith('/') ? `${sitio.url}${src}` : src);
+
+export const articuloLd = (a: { titulo: string; url: string; fecha: string; modificado: string; resumen: string; imagen: any; keywords?: string[]; aliado?: string }) => ({
   '@context': 'https://schema.org',
   '@type': 'Article',
   headline: a.titulo,
   url: `${sitio.url}${a.url}`,
+  mainEntityOfPage: { '@type': 'WebPage', '@id': `${sitio.url}${a.url}` },
   datePublished: a.fecha,
   dateModified: a.modificado,
   description: a.resumen,
-  image: a.imagen?.src,
+  image: abs(a.imagen?.src),
   inLanguage: 'es-CO',
-  author: { '@type': 'Organization', name: 'Quimiolab' },
+  keywords: a.keywords?.join(', '),
+  author: { '@type': 'Organization', name: 'Equipo científico Quimiolab', url: `${sitio.url}/nosotros/`, parentOrganization: { '@id': `${sitio.url}/#organizacion` } },
   publisher: { '@id': `${sitio.url}/#organizacion` },
+  ...(a.aliado ? { mentions: [{ '@type': 'Organization', name: a.aliado }] } : {}),
+});
+
+export const faqLd = (faq: { pregunta: string; respuesta: string }[]) => ({
+  '@context': 'https://schema.org',
+  '@type': 'FAQPage',
+  mainEntity: faq.map((f) => ({ '@type': 'Question', name: f.pregunta, acceptedAnswer: { '@type': 'Answer', text: f.respuesta } })),
 });

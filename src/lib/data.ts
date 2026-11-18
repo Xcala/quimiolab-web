@@ -5,6 +5,8 @@ import baseProductos from '../data/productos.json';
 import baseEquipos from '../data/equipos.json';
 import basePosts from '../data/posts.json';
 import paginas from '../data/paginas.json';
+// Artículos 2026 del blog (escritos por Braindy, SEO/AEO/GEO): se suman al export de WordPress
+import blog2026 from '../data/blog-2026.json';
 // Lo publicado desde el panel /admin/ (scripts/fetch_cms.mjs): solo los campos cambiados + elementos nuevos/ocultos
 import cms from '../data/cms.json';
 
@@ -13,7 +15,15 @@ export type Producto = (typeof baseProductos)[number];
 export type Equipo = (typeof baseEquipos)[number];
 export type Marca = (typeof baseMarcas)[number];
 export type Linea = (typeof baseLineas)[number];
-export type Post = (typeof basePosts)[number];
+export type Faq = { pregunta: string; respuesta: string };
+export type Fuente = { titulo: string; url: string; editor?: string };
+export type Post = {
+  slug: string; url: string; url_wp?: string; titulo: string; fecha: string; modificado: string; resumen: string;
+  contenido_html: string; imagen: Imagen | null;
+  // Campos de los artículos 2026 (SEO/AEO/GEO); los posts exportados de WordPress no los traen
+  titulo_seo?: string; respuesta?: string; keyword?: string; keywords?: string[]; aliado?: string;
+  faq?: Faq[]; fuentes?: Fuente[]; enlaces_catalogo?: string[];
+};
 
 /* ---------- base del export + cambios del panel ---------- */
 type Diff = Record<string, any> & { _nuevo?: boolean; _oculto?: boolean };
@@ -39,7 +49,7 @@ const productos = vigentes.filter((p) => !p.es_equipo);
 const equipos = vigentes.filter((p) => p.es_equipo) as Equipo[];
 // conteos de cada marca según el catálogo ya combinado
 marcas = marcas.map((m) => ({ ...m, n_productos: productos.filter((p) => p.marca === m.slug).length, n_equipos: equipos.filter((p) => p.marca === m.slug).length }));
-const posts: Post[] = fusionar(basePosts, C.posts, (x) => ({ imagen: null, contenido_html: '', resumen: '', url_wp: '', modificado: x.fecha, ...x, url: `/blog/${x.slug}/` }))
+const posts: Post[] = fusionar([...(blog2026 as Post[]), ...(basePosts as Post[])], C.posts, (x) => ({ imagen: null, contenido_html: '', resumen: '', url_wp: '', modificado: x.fecha, ...x, url: `/blog/${x.slug}/` }))
   .sort((a, b) => b.fecha.localeCompare(a.fecha));
 
 export { sitio, lineas, marcas, productos, equipos, posts, paginas };

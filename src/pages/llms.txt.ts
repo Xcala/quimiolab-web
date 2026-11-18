@@ -25,6 +25,9 @@ ${equipos.map((e) => `- [${e.nombre}](${sitio.url}${e.url}) — ${e.marca_nombre
 - [Contáctenos](${sitio.url}/contactenos/): formulario de cotización, teléfonos y dirección
 - [Blog científico](${sitio.url}/blog/): ${posts.length} artículos sobre diagnóstico clínico
 
+## Blog científico (artículos 2026)
+${posts.filter((p) => p.respuesta).map((p) => `- [${p.titulo}](${sitio.url}${p.url}): ${p.resumen}`).join('\n')}
+
 ## Optional
 - [Productos](${sitio.url}/productos/): listado completo de reactivos y pruebas
 - [Trabaja con nosotros](${sitio.url}/trabaja-con-nosotros/)

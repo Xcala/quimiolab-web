@@ -1,11 +1,9 @@
 ---
 /** Botón flotante de WhatsApp: canal donde el cliente cierra. Número comercial en src/data/sitio.json. */
 import Icon from './Icon.astro';
-import { sitio } from '../lib/data';
-const numero = sitio.whatsapp;
-const texto = encodeURIComponent('Hola Quimiolab, quisiera información sobre ');
+import { waLink } from '../lib/contacto';
 ---
-<a class="wa" href={`https://wa.me/${numero}?text=${texto}`} target="_blank" rel="noopener" aria-label="Escríbenos por WhatsApp">
+<a class="wa" href={waLink()} target="_blank" rel="noopener" aria-label="Escríbenos por WhatsApp">
   <Icon name="whatsapp" size={26} /><span>WhatsApp</span>
 </a>
 <style>
