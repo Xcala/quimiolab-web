@@ -307,3 +307,9 @@ Autorizado el lanzamiento. Decisiones de Nicolas: **dominio principal www.quimio
 - Todo enlazado: WhatsApp (wa.me), fijo (tel:), correo (mailto:), dirección (Google Maps), web.
 - QR con vCard (UTF-8, `src/admin/firma-qr.mjs`), horneado por persona en `public/firma/qr/` por `scripts/fotos_firma.mjs`; si aún no está publicado se incrusta. El QR de la tarjeta en mi-kit también quedó en UTF-8 (tildes bien).
 - Outlook de escritorio no pinta el degradado ni las esquinas redondas: ve navy plano y esquinas rectas.
+
+### 2026-12-01 — Referencias SD nuevas y temporada Navidad en la firma
+- Pedido de Eduardo (Braindy App `5usldoHhggHYov4KASb9`): fichas `/producto/m10-mtb-rif-inh/`, `/producto/m10-hr-hpv/` y `/producto/biosonicator/` (equipo). Van en `src/data/catalogo-2026.json` (se suma al export en `lib/data.ts`; así `npm run data` no las borra). Fotos provisionales en `public/media/<slug>.webp`: reemplazar con el mismo nombre cuando lleguen las HD de la central. Entregadas en Braindy App (v2, por aprobar).
+- `/admin/mi-kit/`: selector «Temporada: Normal · Navidad» sobre la firma. Solo cambia la cabecera (imagen absoluta `https://www.quimiolab.com/firma/cabecera-<temporada>.png`, 500 px); foto, datos y QR igual. Por defecto según fecha (Navidad 1-dic a 6-ene); la elección se guarda en `localStorage` (`kit-temporada`).
+- Cabeceras con el lockup oficial SD BIOSENSOR | Quimiolab (`scripts/firmas_tarjeta/lockup-grupo-*.png`), dibujadas a 2x por `scripts/firma_temporadas.mjs`. La cabecera normal reemplaza el antiguo «Quimiolab, una empresa de SD Biosensor». Para otra temporada: su PNG en el script + una entrada en `TEMPORADAS` (`src/admin/kit.ts`).
+- Pendiente: la tarjeta virtual sigue con el endoso «Una empresa de SD Biosensor»; probar la firma pegada en Outlook web y Gmail.

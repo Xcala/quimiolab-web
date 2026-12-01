@@ -82,6 +82,25 @@ const ANCHO_FIRMA = 500;
 const DIRECCION = 'Calle 77 # 28B-13, Bogotá';
 const MAPA = 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent('Quimiolab, Calle 77 # 28B-13, Santa Sofía, Bogotá');
 
+/* ── temporadas: solo cambian la cabecera de la firma (scripts/firma_temporadas.mjs dibuja los PNG).
+   Para agregar una (Año Nuevo, Día del Bacteriólogo, aniversario…): su PNG + una entrada aquí. desde/hasta = 'MM-DD'. */
+type Temporada = { label: string; img: string; w: number; h: number; fondo: string; desde?: string; hasta?: string };
+const TEMPORADAS: Record<string, Temporada> = {
+  normal: { label: 'Normal', img: '/firma/cabecera-normal.png', w: 500, h: 58, fondo: '#FFFFFF' },
+  navidad: { label: 'Navidad', img: '/firma/cabecera-navidad.png', w: 500, h: 96, fondo: '#001A4D', desde: '12-01', hasta: '01-06' },
+};
+const CLAVE_TEMPORADA = 'kit-temporada';
+function temporadaPorFecha(hoy = new Date()) {
+  const md = String(hoy.getMonth() + 1).padStart(2, '0') + '-' + String(hoy.getDate()).padStart(2, '0');
+  for (const [k, t] of Object.entries(TEMPORADAS)) {
+    if (!t.desde || !t.hasta) continue;
+    const dentro = t.desde <= t.hasta ? md >= t.desde && md <= t.hasta : md >= t.desde || md <= t.hasta; // cruza el año
+    if (dentro) return k;
+  }
+  return 'normal';
+}
+let temporada = (() => { try { const g = localStorage.getItem(CLAVE_TEMPORADA); if (g && TEMPORADAS[g]) return g; } catch { /* sin almacenamiento */ } return temporadaPorFecha(); })();
+
 async function huella(t: string) {
   const b = await crypto.subtle.digest('SHA-1', new TextEncoder().encode(t));
   return [...new Uint8Array(b)].map((x) => x.toString(16).padStart(2, '0')).join('').slice(0, 10);
@@ -134,13 +153,10 @@ async function htmlFirma(t: any, p: Persona) {
   const colFoto = foto
     ? `<td style="padding:0 14px 0 0;vertical-align:top;width:80px;">${img(foto, 80, 80, 'Foto de ' + esc(p.nombre))}</td>`
     : '';
-  // franja blanca con logo y endoso + bloque navy de marca (bgcolor de respaldo para Outlook, degradado donde se pueda)
+  // cabecera de la temporada elegida (imagen alojada en el sitio) + bloque navy de marca (bgcolor de respaldo para Outlook, degradado donde se pueda)
+  const cab = TEMPORADAS[temporada] ?? TEMPORADAS.normal;
   return `<table cellpadding="0" cellspacing="0" border="0" role="presentation" width="${ANCHO_FIRMA}" style="border-collapse:separate;${fuente}width:${ANCHO_FIRMA}px;max-width:${ANCHO_FIRMA}px;">
-<tr><td bgcolor="#FFFFFF" style="background:#FFFFFF;padding:14px 20px 12px 20px;border:1px solid #D9E1EE;border-bottom:0;border-radius:14px 14px 0 0;">
-<table cellpadding="0" cellspacing="0" border="0" role="presentation" width="100%" style="border-collapse:collapse;"><tr>
-<td style="vertical-align:middle;"><a href="https://www.quimiolab.com" style="text-decoration:none;">${img(`${SITIO}/firma/marca.png`, 236, 34, 'Quimiolab, una empresa de SD Biosensor')}</a></td>
-<td style="vertical-align:middle;text-align:right;white-space:nowrap;"><a href="https://www.quimiolab.com" style="${fuente}font-size:12px;line-height:16px;font-weight:bold;color:#0074A8;text-decoration:none;">quimiolab.com</a></td>
-</tr></table></td></tr>
+<tr><td bgcolor="${cab.fondo}" style="background:${cab.fondo};padding:0;border-radius:14px 14px 0 0;overflow:hidden;font-size:0;line-height:0;"><a href="https://www.quimiolab.com" style="text-decoration:none;">${img(SITIO + cab.img, cab.w, cab.h, 'SD BIOSENSOR · Quimiolab', 'border-radius:14px 14px 0 0;')}</a></td></tr>
 <tr><td bgcolor="#002468" style="background-color:#002468;background-image:linear-gradient(135deg,#001A4D 0%,#002468 52%,#003087 100%);padding:18px 20px 14px 20px;border-radius:0 0 14px 14px;">
 <table cellpadding="0" cellspacing="0" border="0" role="presentation" width="100%" style="border-collapse:collapse;"><tr>${colFoto}
 <td style="vertical-align:top;">
@@ -230,6 +246,20 @@ function acciones() {
     document.querySelectorAll<HTMLElement>('.kit-pasos ol').forEach((ol) => (ol.hidden = ol.dataset.p !== b.dataset.p));
   }));
   new ResizeObserver(escalarFirma).observe($('kit-firma-marco'));
+  // temporada de la firma: pastillas generadas desde TEMPORADAS; la elección se recuerda en este navegador
+  const caja = $('kit-temporada');
+  const pintarTemporadas = () => caja.querySelectorAll<HTMLButtonElement>('button').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.t === temporada)));
+  caja.innerHTML = Object.entries(TEMPORADAS).map(([k, t]) => `<button type="button" data-t="${k}">${esc(t.label)}</button>`).join('');
+  pintarTemporadas();
+  caja.addEventListener('click', (e) => {
+    const b = (e.target as HTMLElement).closest<HTMLButtonElement>('button[data-t]');
+    if (!b || b.dataset.t === temporada) return;
+    temporada = b.dataset.t!;
+    try { localStorage.setItem(CLAVE_TEMPORADA, temporada); } catch { /* sin almacenamiento */ }
+    pintarTemporadas();
+    $('kit-copiar-estado').textContent = '';
+    if (actual) mostrar(actual);
+  });
 }
 
 /* ── corregir mis datos ── */
