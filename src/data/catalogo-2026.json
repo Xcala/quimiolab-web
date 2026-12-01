@@ -1,0 +1,101 @@
+[
+ {
+  "slug": "m10-mtb-rif-inh",
+  "slug_wp": "m10-mtb-rif-inh",
+  "nombre": "MTB-RIF/INH",
+  "url": "/producto/m10-mtb-rif-inh/",
+  "marca": "sd-biosensor",
+  "marca_nombre": "SD BIOSENSOR",
+  "lineas": [
+   "point-of-care",
+   "diagnostico-molecular"
+  ],
+  "familia": [
+   "standard-m"
+  ],
+  "resumen": "STANDARD™ M10 MTB-RIF/INH es una prueba de PCR multiplex en tiempo real con análisis de curva de fusión, diseñada para utilizarse con el sistema STANDARD M10 System.",
+  "resumen_html": "<p>STANDARD™ M10 MTB-RIF/INH es una prueba de PCR multiplex en tiempo real con análisis de curva de fusión, diseñada para utilizarse con el sistema STANDARD M10 System.</p><p>Permite la <strong>detección cualitativa de ácidos nucleicos del complejo <em>Mycobacterium tuberculosis</em> (MTBC)</strong> y de <strong>mutaciones asociadas a la resistencia a rifampicina (RIF) e isoniazida (INH)</strong> en muestras de esputo o de sedimento de esputo humano.</p><p>El <strong>cartucho todo en uno</strong> incluye la extracción, la amplificación y la detección.</p>",
+  "descripcion_html": "",
+  "imagenes": [
+   {
+    "src": "/media/m10-mtb-rif-inh.webp",
+    "w": 1000,
+    "h": 1000,
+    "alt": "STANDARD M10 MTB-RIF/INH"
+   }
+  ],
+  "imagen": {
+   "src": "/media/m10-mtb-rif-inh.webp",
+   "w": 1000,
+   "h": 1000,
+   "alt": "STANDARD M10 MTB-RIF/INH"
+  },
+  "es_equipo": false
+ },
+ {
+  "slug": "m10-hr-hpv",
+  "slug_wp": "m10-hr-hpv",
+  "nombre": "Hr-HPV",
+  "url": "/producto/m10-hr-hpv/",
+  "marca": "sd-biosensor",
+  "marca_nombre": "SD BIOSENSOR",
+  "lineas": [
+   "point-of-care",
+   "diagnostico-molecular"
+  ],
+  "familia": [
+   "standard-m"
+  ],
+  "resumen": "STANDARD™ M10 Hr-HPV es una prueba de PCR multiplex en tiempo real diseñada para utilizarse con el sistema STANDARD M10 System para el cribado de cáncer de cuello uterino.",
+  "resumen_html": "<p>STANDARD™ M10 Hr-HPV es una prueba de PCR multiplex en tiempo real diseñada para utilizarse con el sistema STANDARD M10 System.</p><p>Detecta de forma cualitativa <strong>14 genotipos de virus del papiloma humano de alto riesgo</strong>: identifica por separado los <strong>genotipos 16 y 18</strong> y detecta de forma agrupada los genotipos 31, 33, 35, 39, 45, 51, 52, 56, 58, 59, 66 y 68.</p><p>Se usa en muestras de <strong>frotis cervical en medio de citología líquida</strong> y está indicada para el <strong>cribado de cáncer de cuello uterino</strong>.</p>",
+  "descripcion_html": "",
+  "imagenes": [
+   {
+    "src": "/media/m10-hr-hpv.webp",
+    "w": 1000,
+    "h": 1000,
+    "alt": "STANDARD M10 Hr-HPV"
+   }
+  ],
+  "imagen": {
+   "src": "/media/m10-hr-hpv.webp",
+   "w": 1000,
+   "h": 1000,
+   "alt": "STANDARD M10 Hr-HPV"
+  },
+  "es_equipo": false
+ },
+ {
+  "slug": "biosonicator",
+  "slug_wp": "biosonicator",
+  "nombre": "BioSonicator",
+  "url": "/producto/biosonicator/",
+  "marca": "sd-biosensor",
+  "marca_nombre": "SD BIOSENSOR",
+  "lineas": [
+   "point-of-care",
+   "diagnostico-molecular"
+  ],
+  "familia": [
+   "standard-m"
+  ],
+  "resumen": "BioSonicator: sonicación y lisis celular sin riesgo de contaminación. Equipo compacto de ultrasonido para lisis, extracción y homogeneización de muestras.",
+  "resumen_html": "<p><strong>BioSonicator: sonicación y lisis celular sin riesgo de contaminación.</strong></p><p>Es un equipo compacto de ultrasonido para lisis, extracción y homogeneización de muestras. Trabaja <strong>en seco y sin contacto con la muestra</strong>, porque los tubos se procesan sellados. Así protege la integridad del resultado y simplifica el flujo de trabajo en el laboratorio.</p><ul><li>Procesa hasta <strong>4 tubos</strong> al mismo tiempo</li><li>Tubos sellados: sin contaminación cruzada</li><li>Compatible con el flujo de trabajo STANDARD M10 (MTB-RIF/INH)</li></ul>",
+  "descripcion_html": "",
+  "imagenes": [
+   {
+    "src": "/media/biosonicator.webp",
+    "w": 1000,
+    "h": 1000,
+    "alt": "BioSonicator"
+   }
+  ],
+  "imagen": {
+   "src": "/media/biosonicator.webp",
+   "w": 1000,
+   "h": 1000,
+   "alt": "BioSonicator"
+  },
+  "es_equipo": true
+ }
+]

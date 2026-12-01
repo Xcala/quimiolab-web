@@ -7,6 +7,8 @@ import basePosts from '../data/posts.json';
 import paginas from '../data/paginas.json';
 // Artículos 2026 del blog (escritos por Braindy, SEO/AEO/GEO): se suman al export de WordPress
 import blog2026 from '../data/blog-2026.json';
+// Referencias nuevas fuera del export de WordPress (pedido de Eduardo, dic-2026: M10 MTB-RIF/INH, M10 Hr-HPV, BioSonicator)
+import catalogo2026 from '../data/catalogo-2026.json';
 // Lo publicado desde el panel /admin/ (scripts/fetch_cms.mjs): solo los campos cambiados + elementos nuevos/ocultos
 import cms from '../data/cms.json';
 
@@ -36,7 +38,7 @@ function fusionar<T extends { slug: string }>(base: T[], diffs: Record<string, D
 }
 const lineas: Linea[] = fusionar(baseLineas, C.lineas, (x) => ({ ...x, url: `/soluciones/${x.slug}/` }));
 let marcas: Marca[] = fusionar(baseMarcas as Marca[], C.marcas, (x) => ({ lineas: [], intro_html: '', resumen: '', color: '#0062B8', n_productos: 0, n_equipos: 0, nombre_wp: x.nombre, pagina_wp: '', taxonomia_wp: '', ...x, url: `/marcas/${x.slug}/` }));
-const catalogoTodo = fusionar([...baseProductos, ...baseEquipos] as Producto[], C.catalogo, (x) => {
+const catalogoTodo = fusionar([...baseProductos, ...baseEquipos, ...catalogo2026] as Producto[], C.catalogo, (x) => {
   const imagen = x.imagen ?? null;
   const resto = (x.imagenes || []).filter((i: Imagen) => i?.src !== imagen?.src);
   return { familia: [], lineas: [], resumen: '', resumen_html: '', descripcion_html: '', slug_wp: x.slug, es_equipo: false, ...x,
