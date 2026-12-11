@@ -73,22 +73,26 @@ async function lienzoTarjeta(t: any, p: Persona, k: number) {
 }
 
 /** Arma la firma de la persona en el motor y devuelve su HTML. */
-/* ── firma de correo: un solo bloque (500 px), HTML de tablas con estilos en línea, imágenes alojadas en el sitio ── */
+/* ── firma de correo: un solo bloque (600 px, diseño claro de Felipe, dic-2026), HTML de tablas con estilos en línea, imágenes alojadas en el sitio ── */
 // En producción las imágenes salen de www.quimiolab.com/firma/ (logo e íconos fijos; fotos que hornea
 // scripts/fotos_firma.mjs en cada build). Si la foto de alguien cambió y aún no se publica, va incrustada.
 const SITIO = location.hostname.endsWith('quimiolab.com') ? 'https://www.quimiolab.com' : location.origin;
 const PBX = '+57 (601) 805 4082';
-const ANCHO_FIRMA = 500;
+const ANCHO_FIRMA = 600;
 const DIRECCION = 'Calle 77 # 28B-13, Bogotá';
 const MAPA = 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent('Quimiolab, Calle 77 # 28B-13, Santa Sofía, Bogotá');
 
-/* ── temporadas: solo cambian la cabecera de la firma (scripts/firma_temporadas.mjs dibuja los PNG).
-   Para agregar una (Año Nuevo, Día del Bacteriólogo, aniversario…): su PNG + una entrada aquí. desde/hasta = 'MM-DD'. */
-type Temporada = { label: string; img: string; w: number; h: number; fondo: string; desde?: string; hasta?: string };
+/* ── temporadas: solo cambian la cabecera de la firma. «Normal» es el lockup SD BIOSENSOR | Quimiolab sobre blanco
+   (scripts/firma_clara.mjs); las demás son una franja de ancho completo (scripts/firma_temporadas.mjs).
+   Para agregar una (Año Nuevo, Día del Bacteriólogo, aniversario…): su PNG + una entrada aquí. desde/hasta = 'MM-DD'.
+   Los PNG de la firma anterior (cabecera-normal/-navidad, i-*.png) se quedan: hay firmas pegadas que los usan. */
+type Temporada = { label: string; img: string; w: number; h: number; franja: boolean; desde?: string; hasta?: string };
 const TEMPORADAS: Record<string, Temporada> = {
-  normal: { label: 'Normal', img: '/firma/cabecera-normal.png', w: 500, h: 58, fondo: '#FFFFFF' },
-  navidad: { label: 'Navidad', img: '/firma/cabecera-navidad.png', w: 500, h: 96, fondo: '#001A4D', desde: '12-01', hasta: '01-06' },
+  normal: { label: 'Normal', img: '/firma/lockup-firma.png', w: 317, h: 22, franja: false },
+  navidad: { label: 'Navidad', img: '/firma/cabecera-navidad-clara.png', w: 598, h: 96, franja: true, desde: '12-01', hasta: '01-06' },
 };
+const AZUL_SD = '#004A98', NAVY = '#002468', GRIS = '#5F6B7A', LINEA = '#D5DEEA';
+const FOTO_FIRMA = 100;
 const CLAVE_TEMPORADA = 'kit-temporada';
 function temporadaPorFecha(hoy = new Date()) {
   const md = String(hoy.getMonth() + 1).padStart(2, '0') + '-' + String(hoy.getDate()).padStart(2, '0');
@@ -137,37 +141,44 @@ async function qrFirma(t: any, p: Persona): Promise<string> {
 async function htmlFirma(t: any, p: Persona) {
   const [foto, qr] = await Promise.all([fotoFirma(p), qrFirma(t, p)]);
   const fuente = 'font-family:Arial,Helvetica,sans-serif;';
-  const dig = p.cel.replace(/D/g, ''), wa = dig.length === 10 ? '57' + dig : dig;
+  const dig = p.cel.replace(/\D/g, ''), wa = dig.length === 10 ? '57' + dig : dig;
   const img = (src: string, w: number, h: number, alt: string, extra = '') =>
     `<img src="${src}" width="${w}" height="${h}" alt="${alt}" style="display:block;border:0;width:${w}px;height:${h}px;${extra}">`;
-  // fila de contacto: ícono blanco en círculo azul (como en la tarjeta) + dato enlazado
+  const tabla = (dentro: string, extra = '') =>
+    `<table cellpadding="0" cellspacing="0" border="0" role="presentation" style="border-collapse:collapse;${extra}">${dentro}</table>`;
+  // dato de contacto: ícono de trazo azul SD + texto enlazado; van en dos columnas (celular | correo, teléfono | dirección)
   const dato = (icono: string, alt: string, href: string, texto: string) =>
-    `<tr><td style="padding:0 8px 6px 0;vertical-align:middle;width:22px;">${img(`${SITIO}/firma/i-${icono}.png`, 22, 22, alt)}</td>` +
-    `<td style="padding:0 0 6px 0;vertical-align:middle;white-space:nowrap;"><a href="${href}" style="${fuente}font-size:12px;line-height:16px;color:#FFFFFF;text-decoration:none;">${esc(texto)}</a></td></tr>`;
-  const filas = [
-    p.cel ? dato('whatsapp', 'WhatsApp', 'https://wa.me/' + wa, p.cel) : '',
-    dato('telefono', 'Teléfono', 'tel:+576018054082', PBX),
+    `<td style="padding:0 14px 7px 0;vertical-align:middle;white-space:nowrap;">` +
+    tabla(`<tr><td style="vertical-align:middle;width:14px;">${img(`${SITIO}/firma/c-${icono}.png`, 14, 14, alt)}</td>` +
+      `<td style="padding:0 0 0 6px;vertical-align:middle;white-space:nowrap;"><a href="${href}" style="${fuente}font-size:11px;line-height:14px;color:#333F4D;text-decoration:none;">${esc(texto)}</a></td></tr>`) + '</td>';
+  const datos = [
+    p.cel ? dato('celular', 'Celular', 'https://wa.me/' + wa, p.cel) : '',
     p.correo ? dato('correo', 'Correo', 'mailto:' + p.correo, p.correo) : '',
+    dato('telefono', 'Teléfono', 'tel:+576018054082', PBX),
     dato('direccion', 'Dirección', MAPA, DIRECCION),
-  ].join('');
+  ].filter(Boolean);
+  const filas = [0, 2].map((k) => datos.slice(k, k + 2)).filter((f) => f.length).map((f) => `<tr>${f.join('')}</tr>`).join('');
   const colFoto = foto
-    ? `<td style="padding:0 14px 0 0;vertical-align:top;width:80px;">${img(foto, 80, 80, 'Foto de ' + esc(p.nombre))}</td>`
+    ? `<td style="padding:0 18px 0 0;vertical-align:middle;width:${FOTO_FIRMA}px;">${img(foto, FOTO_FIRMA, FOTO_FIRMA, 'Foto de ' + esc(p.nombre))}</td>`
     : '';
-  // cabecera de la temporada elegida (imagen alojada en el sitio) + bloque navy de marca (bgcolor de respaldo para Outlook, degradado donde se pueda)
+  // cabecera: lockup sobre blanco con un filete azul SD, o la franja de la temporada a todo el ancho
   const cab = TEMPORADAS[temporada] ?? TEMPORADAS.normal;
-  return `<table cellpadding="0" cellspacing="0" border="0" role="presentation" width="${ANCHO_FIRMA}" style="border-collapse:separate;${fuente}width:${ANCHO_FIRMA}px;max-width:${ANCHO_FIRMA}px;">
-<tr><td bgcolor="${cab.fondo}" style="background:${cab.fondo};padding:0;border-radius:14px 14px 0 0;overflow:hidden;font-size:0;line-height:0;"><a href="https://www.quimiolab.com" style="text-decoration:none;">${img(SITIO + cab.img, cab.w, cab.h, 'SD BIOSENSOR · Quimiolab', 'border-radius:14px 14px 0 0;')}</a></td></tr>
-<tr><td bgcolor="#002468" style="background-color:#002468;background-image:linear-gradient(135deg,#001A4D 0%,#002468 52%,#003087 100%);padding:18px 20px 14px 20px;border-radius:0 0 14px 14px;">
+  const cabecera = cab.franja
+    ? `<tr><td style="padding:0;border-radius:12px 12px 0 0;overflow:hidden;font-size:0;line-height:0;"><a href="https://www.quimiolab.com" style="text-decoration:none;">${img(SITIO + cab.img, cab.w, cab.h, 'SD BIOSENSOR · Quimiolab', 'border-radius:12px 12px 0 0;')}</a></td></tr>`
+    : `<tr><td style="padding:18px 24px 0 24px;"><a href="https://www.quimiolab.com" style="text-decoration:none;">${img(SITIO + cab.img, cab.w, cab.h, 'SD BIOSENSOR · Quimiolab')}</a>` +
+      tabla(`<tr><td height="3" width="40" bgcolor="${AZUL_SD}" style="background:${AZUL_SD};height:3px;width:40px;font-size:0;line-height:0;border-radius:2px;">&nbsp;</td></tr>`, 'margin-top:9px;') + '</td></tr>';
+  return `<table cellpadding="0" cellspacing="0" border="0" role="presentation" width="${ANCHO_FIRMA}" bgcolor="#FFFFFF" style="border-collapse:separate;${fuente}width:${ANCHO_FIRMA}px;max-width:${ANCHO_FIRMA}px;background:#FFFFFF;border:1px solid #C9D4E5;border-radius:12px;">
+${cabecera}
+<tr><td style="padding:16px 24px 18px 24px;">
 <table cellpadding="0" cellspacing="0" border="0" role="presentation" width="100%" style="border-collapse:collapse;"><tr>${colFoto}
-<td style="vertical-align:top;">
-<div style="${fuente}font-size:17px;line-height:21px;font-weight:bold;color:#FFFFFF;">${esc(p.nombre)}</div>
-<table cellpadding="0" cellspacing="0" border="0" role="presentation" style="border-collapse:collapse;"><tr><td height="3" width="28" bgcolor="#00CDF4" style="background:#00CDF4;height:3px;width:28px;font-size:0;line-height:0;border-radius:2px;">&nbsp;</td></tr></table>
-<div style="${fuente}font-size:12px;line-height:16px;color:#BFD3EE;padding:5px 0 12px 0;">${esc(p.cargo)}</div>
-<table cellpadding="0" cellspacing="0" border="0" role="presentation" style="border-collapse:collapse;">${filas}</table>
+<td style="vertical-align:middle;">
+<div style="${fuente}font-size:21px;line-height:25px;font-weight:bold;color:${NAVY};">${esc(p.nombre)}</div>
+<div style="${fuente}font-size:12px;line-height:16px;color:${GRIS};padding:2px 0 11px 0;">${esc(p.cargo)}</div>
+${tabla(filas)}
 </td>
-<td style="padding:0 0 0 14px;vertical-align:top;width:${QR_LADO + 8}px;text-align:center;">
-<table cellpadding="0" cellspacing="0" border="0" role="presentation" style="border-collapse:separate;"><tr><td bgcolor="#FFFFFF" style="background:#FFFFFF;padding:4px;border-radius:10px;">${img(qr, QR_LADO, QR_LADO, 'Código QR con el contacto de ' + esc(p.nombre))}</td></tr></table>
-<div style="${fuente}font-size:10px;line-height:13px;color:#BFD3EE;padding:6px 0 0 0;">Escanéame para guardar mi contacto</div>
+<td style="padding:0 0 0 16px;vertical-align:middle;width:${QR_LADO}px;border-left:1px solid ${LINEA};text-align:center;">
+${img(qr, QR_LADO, QR_LADO, 'Código QR con el contacto de ' + esc(p.nombre), 'margin:0 auto;')}
+<div style="${fuente}font-size:11px;line-height:14px;font-weight:bold;color:${AZUL_SD};padding:5px 0 0 0;white-space:nowrap;">Guardar contacto</div>
 </td></tr></table>
 </td></tr>
 </table>`;
