@@ -35,6 +35,7 @@ html.ql-ed-guia [data-ed-img]:not([data-ed-fondo]) { outline: 2px dashed rgba(0,
 .ql-ed-info em { font-style: normal; padding: .2rem .55rem; border-radius: 999px; background: rgba(255, 255, 255, .14); font-size: .75rem; color: #C2D8EC; }
 .ql-ed-acciones { display: flex; align-items: center; gap: .35rem; }
 .ql-ed-btn { display: inline-flex; align-items: center; justify-content: center; gap: .4rem; min-height: 2.5rem; padding: .5rem 1rem; border: 1px solid rgba(255, 255, 255, .3); border-radius: 999px; background: transparent; color: inherit; font: 700 .85rem/1 var(--ed-font); cursor: pointer; text-decoration: none; }
+.ql-ed-btn svg { flex: none; width: 16px; height: 16px; max-width: none; }
 .ql-ed-btn:hover { background: rgba(255, 255, 255, .1); }
 .ql-ed-btn:disabled { opacity: .4; cursor: default; }
 .ql-ed-btn-p { background: linear-gradient(90deg, #0075DA, #00C0E4); border-color: transparent; color: #fff; }
