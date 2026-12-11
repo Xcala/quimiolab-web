@@ -320,3 +320,8 @@ Autorizado el lanzamiento. Decisiones de Nicolas: **dominio principal www.quimio
 - Piezas: `scripts/firma_clara.mjs` (lockup rearmado desde el oficial: `lockup-firma.png` y `-blanco.png`, íconos) y `scripts/firma_temporadas.mjs` (nueva `cabecera-navidad-clara.png`, 598 px; `SOLO=clara` para dibujar solo esa).
 - Las imágenes de la firma anterior (cabecera-normal/-navidad, i-*.png) se conservan: hay firmas ya pegadas que las usan.
 - Publicado en producción. Pendiente: que cada persona vuelva a copiar y pegar su firma; probarla en Outlook y Gmail.
+
+## 2026-12-11 — Braindy App entra al panel y a la firma sin pedir correo; video para Daniela
+- `public/braindy-bridge.js` (v3) + `src/editor/ingreso.ts` (`aceptarBraindy`, `pedirCorreo`): dentro del visor de Braindy App el panel `/admin/` y `/admin/mi-kit/` entran con la sesión de Braindy (token propio); si en 4,5 s no llega, piden el correo como siempre. Botón **Panel** en la barra del editor (`?edit`).
+- Ícono del botón Panel a 16 px (`.ql-ed-btn svg`), commit hecho; **falta desplegar**.
+- Video «Tu firma de correo, desde Braindy App» (1:35, voz Valentina Santos/Magnific): capturas de Braindy App en Chrome con el nombre cambiado a «Daniela» + `node scripts/video/capturas_mi_kit.mjs <carpeta>/raw` (modo demo, servidor `dev-editor-demo` 4322) → `node scripts/video/escenas_firma_braindy.mjs <carpeta>` → `node <skill video-tutorial-web>/scripts/montar.mjs <carpeta>`; versión WhatsApp con ffmpeg a 720p CRF 24 (~10 MB).
