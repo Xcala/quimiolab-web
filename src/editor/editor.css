@@ -99,7 +99,7 @@ p.ql-ed-campo { margin: 0; }
 .ql-ed-barra .ql-ed-ib.activo { background: rgba(0, 205, 244, .25); color: var(--ed-brillante); }
 .ql-ed-barra .ql-ed-ib:disabled { opacity: .3; }
 .ql-ed-barra .ql-ed-ib b { font: 700 .95rem/1 var(--ed-font); }
-@media (max-width: 900px) { .ql-ed-btn-vista span, .ql-ed-info > span { display: none; } }
+@media (max-width: 900px) { .ql-ed-btn-vista span, .ql-ed-btn-panel span, .ql-ed-info > span { display: none; } }
 @media (max-width: 640px) {
   .ql-ed-barra { flex-wrap: wrap; border-radius: 1.25rem; padding: .5rem; gap: .35rem; }
   .ql-ed-info { width: 100%; justify-content: center; }

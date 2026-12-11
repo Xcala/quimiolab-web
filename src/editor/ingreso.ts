@@ -5,10 +5,27 @@
  * Requiere en Firebase → Authentication → Método de acceso: «Correo electrónico/contraseña» con
  * «Vínculo del correo electrónico (acceso sin contraseña)» habilitado.
  */
-import { GoogleAuthProvider, signInWithPopup, sendSignInLinkToEmail, isSignInWithEmailLink, signInWithEmailLink, type Auth } from 'firebase/auth';
+import { GoogleAuthProvider, signInWithPopup, sendSignInLinkToEmail, isSignInWithEmailLink, signInWithEmailLink, signInWithCustomToken, type Auth } from 'firebase/auth';
 import { ADMINS } from './config';
 
 const LS = 'ql_correo_ingreso';
+
+/* ── Braindy App: muestra el sitio en su visor (iframe) y entrega, por el puente public/braindy-bridge.js, un token
+   con la sesión de quien ya entró allá. Así el panel y «Mi firma y mi tarjeta» no vuelven a pedir el correo.
+   La lista ADMINS (y firestore.rules) sigue decidiendo quién entra. ── */
+export const enBraindy = (() => { try { return window.parent !== window; } catch { return true; } })();
+export function aceptarBraindy(auth: Auth) {
+  (window as unknown as { braindySignIn?: (t: string) => Promise<void> }).braindySignIn = async (token) => {
+    if (!auth.currentUser) await signInWithCustomToken(auth, token);
+  };
+}
+let esperoBraindy = false;
+/** Sin sesión: dentro del visor de Braindy App espera unos segundos a que llegue la de Braindy antes de pedir el correo. */
+export function pedirCorreo(auth: Auth, pedir: () => void, esperando: () => void) {
+  if (!enBraindy || esperoBraindy) { pedir(); return; }
+  esperoBraindy = true; esperando();
+  setTimeout(() => { if (!auth.currentUser) pedir(); }, 4500);
+}
 const autorizado = (c: string) => ADMINS.map((a) => a.toLowerCase()).includes(c.trim().toLowerCase());
 
 /** Dirección a la que vuelve el enlace: la misma pantalla, sin los parámetros del enlace anterior. */

@@ -505,12 +505,15 @@ async function arrancar(user: User, db: Firestore, demo: boolean, toast: (m: str
   const bHistorial = boton('ql-ed-ib', svg.reloj, 'Historial de versiones');
   const bVista = boton('ql-ed-btn ql-ed-btn-vista', `${svg.vista}<span>Vista previa</span>`, 'Vista previa en escritorio y celular');
   const ayuda = boton('ql-ed-ib', '<b>?</b>', 'Ver el recorrido: cómo editar');
+  // al panel /admin/ (blog, productos, marcas, solicitudes y «Firma y tarjeta»); el borrador queda guardado en este equipo
+  const bPanel = h('a', 'ql-ed-btn ql-ed-btn-panel', '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg><span>Panel</span>') as HTMLAnchorElement;
+  bPanel.href = '/admin/'; bPanel.title = 'Panel de contenido: blog, productos, solicitudes y firma de correo'; bPanel.dataset.tour = 'panel';
   const descartar = boton('ql-ed-btn ql-ed-btn-sec', 'Descartar');
   const publicar = boton('ql-ed-btn ql-ed-btn-p', `${svg.check}<span>Publicar</span>`);
   const salir = boton('ql-ed-ib', svg.x, 'Salir del modo edición');
   const sep = () => h('span', 'ql-ed-sep');
   bDeshacer.dataset.tour = 'deshacer'; bResaltar.dataset.tour = 'resaltar'; bHistorial.dataset.tour = 'historial'; bVista.dataset.tour = 'vista'; publicar.dataset.tour = 'publicar';
-  acciones.append(bDeshacer, bRehacer, sep(), bResaltar, bHistorial, ayuda, sep(), bVista, descartar, publicar, salir); barra.append(acciones); document.body.append(barra);
+  acciones.append(bDeshacer, bRehacer, sep(), bResaltar, bHistorial, ayuda, sep(), bPanel, bVista, descartar, publicar, salir); barra.append(acciones); document.body.append(barra);
   let guardadoEn = 0;
   const refrescarBarra = (recienGuardado = false) => {
     if (recienGuardado) guardadoEn = Date.now();

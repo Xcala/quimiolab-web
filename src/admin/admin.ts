@@ -11,7 +11,7 @@
  */
 import { initializeApp } from 'firebase/app';
 import { getAuth, onAuthStateChanged, signOut, type User } from 'firebase/auth';
-import { completarEnlace, formularioIngreso } from '../editor/ingreso';
+import { completarEnlace, formularioIngreso, aceptarBraindy, pedirCorreo } from '../editor/ingreso';
 import { getFirestore, doc, setDoc, deleteDoc, getDoc, getDocs, collection, query, where, serverTimestamp, type Firestore } from 'firebase/firestore';
 import './admin.css';
 import { firebaseConfig, ADMINS, FOTO_ANCHO_MAX, FOTO_BYTES_MAX } from '../editor/config';
@@ -164,14 +164,17 @@ export async function iniciar(el: HTMLElement) {
   if (!firebaseConfig.apiKey) { pantalla('Falta configurar Firebase', 'El panel usa el mismo <code>firebaseConfig</code> que el editor (src/editor/config.ts).'); return; }
   const app = initializeApp(firebaseConfig, 'admin');
   const auth = getAuth(app);
+  aceptarBraindy(auth); // desde Braindy App entra con esa sesión, sin pedir el correo
   alm = firestore(getFirestore(app));
   let listo = false;
   const errorIngreso = await completarEnlace(auth); // si se abrió desde el enlace del correo
   onAuthStateChanged(auth, async (user: User | null) => {
     if (!user) {
-      const t = pantalla('Panel de contenido', 'Entra con tu correo de Quimiolab autorizado para editar el blog, los productos, las marcas y las líneas.');
-      t.querySelector('.adm-fila')!.before(formularioIngreso(auth, { btn: 'adm-btn', primario: 'adm-btn-p', campo: 'adm-campo', nota: 'adm-ayuda' }, errorIngreso));
-      t.querySelector('.adm-fila')!.insertAdjacentHTML('beforebegin', `<p class="adm-ayuda">¿Primera vez? <a href="${GUIA}">Mira cómo entrar y editar, paso a paso</a>.</p>`);
+      pedirCorreo(auth, () => {
+        const t = pantalla('Panel de contenido', 'Entra con tu correo de Quimiolab autorizado para editar el blog, los productos, las marcas y las líneas.');
+        t.querySelector('.adm-fila')!.before(formularioIngreso(auth, { btn: 'adm-btn', primario: 'adm-btn-p', campo: 'adm-campo', nota: 'adm-ayuda' }, errorIngreso));
+        t.querySelector('.adm-fila')!.insertAdjacentHTML('beforebegin', `<p class="adm-ayuda">¿Primera vez? <a href="${GUIA}">Mira cómo entrar y editar, paso a paso</a>.</p>`);
+      }, () => { raiz.innerHTML = '<div class="adm-pantalla"><p>Entrando con tu sesión de Braindy App…</p></div>'; });
       return;
     }
     const correo = (user.email || '').toLowerCase();

@@ -8,7 +8,7 @@ import { initializeApp } from 'firebase/app';
 import { getAuth, onAuthStateChanged, signOut, type User } from 'firebase/auth';
 import { getFirestore, collection, onSnapshot, doc, setDoc, serverTimestamp } from 'firebase/firestore';
 import { firebaseConfig, ADMINS } from '../editor/config';
-import { completarEnlace, formularioIngreso } from '../editor/ingreso';
+import { completarEnlace, formularioIngreso, aceptarBraindy, pedirCorreo } from '../editor/ingreso';
 import { vcardFirma, QR_LADO, QR_ESCALA } from './firma-qr.mjs';
 
 type Persona = { id: string; nombre: string; cargo: string; correo: string; cel: string; ciudad: string; foto: string | null; orden?: number };
@@ -351,6 +351,7 @@ async function iniciar() {
   if (!firebaseConfig.apiKey) { estado('<h2>Falta configurar Firebase</h2>'); return; }
   const app = initializeApp(firebaseConfig, 'admin');
   const auth = getAuth(app);
+  aceptarBraindy(auth); // desde Braindy App entra con esa sesión, sin pedir el correo
   const db = getFirestore(app);
   const error = await completarEnlace(auth);
   let usuario = '';
@@ -366,8 +367,10 @@ async function iniciar() {
     const sesion = $('kit-sesion');
     if (!user) {
       sesion.hidden = true;
-      const e = estado(`<h2>Entra con tu correo de Quimiolab</h2><p>Te llega un enlace para entrar, sin contraseña. Adentro están tu firma de correo y tu tarjeta virtual, listas para usar.</p>`);
-      e.append(formularioIngreso(auth, { btn: 'kit-btn', primario: '', campo: 'kit-campo', nota: 'kit-ayuda' }, error));
+      pedirCorreo(auth, () => {
+        const e = estado(`<h2>Entra con tu correo de Quimiolab</h2><p>Te llega un enlace para entrar, sin contraseña. Adentro están tu firma de correo y tu tarjeta virtual, listas para usar.</p>`);
+        e.append(formularioIngreso(auth, { btn: 'kit-btn', primario: '', campo: 'kit-campo', nota: 'kit-ayuda' }, error));
+      }, () => { estado('<p>Entrando con tu sesión de Braindy App…</p>'); });
       return;
     }
     usuario = (user.email || '').toLowerCase();
