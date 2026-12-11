@@ -313,3 +313,10 @@ Autorizado el lanzamiento. Decisiones de Nicolas: **dominio principal www.quimio
 - `/admin/mi-kit/`: selector «Temporada: Normal · Navidad» sobre la firma. Solo cambia la cabecera (imagen absoluta `https://www.quimiolab.com/firma/cabecera-<temporada>.png`, 500 px); foto, datos y QR igual. Por defecto según fecha (Navidad 1-dic a 6-ene); la elección se guarda en `localStorage` (`kit-temporada`).
 - Cabeceras con el lockup oficial SD BIOSENSOR | Quimiolab (`scripts/firmas_tarjeta/lockup-grupo-*.png`), dibujadas a 2x por `scripts/firma_temporadas.mjs`. La cabecera normal reemplaza el antiguo «Quimiolab, una empresa de SD Biosensor». Para otra temporada: su PNG en el script + una entrada en `TEMPORADAS` (`src/admin/kit.ts`).
 - Pendiente: la tarjeta virtual sigue con el endoso «Una empresa de SD Biosensor»; probar la firma pegada en Outlook web y Gmail.
+
+### 2026-12-11 — Firma clara de Felipe en «Mi firma y mi tarjeta»
+- Pedido de Felipe (vía Daniela, WhatsApp): firma clara con **SD BIOSENSOR más pequeño | Quimiolab al lado y más pequeño que SD**, y **foto más grande**.
+- `src/admin/kit.ts → htmlFirma`: firma blanca de 600 px (antes 500), foto 100 px, nombre navy, datos en dos columnas con íconos de trazo azul SD (`public/firma/c-*.png`), QR con «Guardar contacto». Arreglado el enlace de WhatsApp (`/\D/g`; antes fallaba si el celular tenía espacios).
+- Piezas: `scripts/firma_clara.mjs` (lockup rearmado desde el oficial: `lockup-firma.png` y `-blanco.png`, íconos) y `scripts/firma_temporadas.mjs` (nueva `cabecera-navidad-clara.png`, 598 px; `SOLO=clara` para dibujar solo esa).
+- Las imágenes de la firma anterior (cabecera-normal/-navidad, i-*.png) se conservan: hay firmas ya pegadas que las usan.
+- Publicado en producción. Pendiente: que cada persona vuelva a copiar y pegar su firma; probarla en Outlook y Gmail.
