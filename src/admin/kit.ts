@@ -11,7 +11,7 @@ import { firebaseConfig, ADMINS } from '../editor/config';
 import { completarEnlace, formularioIngreso, aceptarBraindy, pedirCorreo } from '../editor/ingreso';
 import { vcardFirma, QR_LADO, QR_ESCALA } from './firma-qr.mjs';
 
-type Persona = { id: string; nombre: string; cargo: string; correo: string; cel: string; ciudad: string; foto: string | null; orden?: number };
+type Persona = { id: string; nombre: string; cargo: string; correo: string; cel: string; ciudad: string; foto: string | null; orden?: number; archivada?: boolean };
 
 // Diseño de marca fijo (los valores por defecto de las herramientas)
 const AJUSTES_TARJETA = { color: '#001A4D', invertido: false, fuente: 1, foto: 100, logo: 100, qr: 100, qrTipo: 'vcard', caso: 'tal-cual',
@@ -293,21 +293,31 @@ function fotoCuadrada(archivo: File): Promise<string> {
   });
 }
 
-function formulario(guardar: (cambios: Partial<Persona>) => Promise<void>) {
+let nueva = false; // el formulario está agregando a alguien
+let abrirFormulario: (si: boolean, esNueva?: boolean) => void = () => {};
+
+function formulario(guardar: (cambios: Partial<Persona>, esNueva: boolean) => Promise<void>) {
   const form = $<HTMLFormElement>('kit-form'), boton = $('kit-editar');
-  const abrir = (si: boolean) => {
-    form.hidden = !si; boton.setAttribute('aria-expanded', String(si));
-    if (si && actual) {
-      $<HTMLInputElement>('e-nombre').value = actual.nombre; $<HTMLInputElement>('e-cargo').value = actual.cargo;
-      $<HTMLInputElement>('e-cel').value = actual.cel; $<HTMLInputElement>('e-foto').value = ''; $('e-estado').textContent = '';
-      $<HTMLImageElement>('e-foto-mini').src = actual.foto || '/favicon.svg';
-      $('e-foto-nota').textContent = 'De frente, con la camisa de Quimiolab.';
-      $<HTMLInputElement>('e-nombre').focus();
-    }
+  const campo = (id: string) => $<HTMLInputElement>(id);
+  const abrir = (si: boolean, esNueva = false) => {
+    nueva = si && esNueva;
+    form.hidden = !si; boton.setAttribute('aria-expanded', String(si && !nueva));
+    if (!si) return;
+    const p = nueva ? null : actual;
+    campo('e-nombre').value = p?.nombre ?? ''; campo('e-cargo').value = p?.cargo ?? '';
+    campo('e-correo').value = p?.correo ?? ''; campo('e-cel').value = p?.cel ?? '';
+    campo('e-foto').value = ''; $('e-estado').textContent = '';
+    $<HTMLImageElement>('e-foto-mini').src = p?.foto || '/favicon.svg';
+    $('e-foto-nota').textContent = 'De frente, con la camisa de Quimiolab.';
+    $('e-nota').textContent = nueva ? 'Persona nueva: queda en el equipo con su firma y su tarjeta, lista para copiar.' : 'Lo que corrijas aquí cambia en la firma y en la tarjeta.';
+    $('e-guardar').textContent = nueva ? 'Agregar persona' : 'Guardar cambios';
+    form.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+    campo('e-nombre').focus();
   };
-  boton.addEventListener('click', () => abrir(form.hidden));
+  abrirFormulario = abrir;
+  boton.addEventListener('click', () => abrir(form.hidden || nueva));
   // vista previa de la foto elegida, antes de guardar
-  $<HTMLInputElement>('e-foto').addEventListener('change', async (e) => {
+  campo('e-foto').addEventListener('change', async (e) => {
     const archivo = (e.target as HTMLInputElement).files?.[0]; if (!archivo) return;
     try { $<HTMLImageElement>('e-foto-mini').src = await fotoCuadrada(archivo); $('e-foto-nota').textContent = 'Foto nueva lista. Se aplica al guardar.'; }
     catch { $('e-foto-nota').textContent = 'Esa imagen no se pudo abrir. Prueba con un JPG o PNG.'; }
@@ -315,34 +325,104 @@ function formulario(guardar: (cambios: Partial<Persona>) => Promise<void>) {
   $('e-cancelar').addEventListener('click', () => abrir(false));
   form.addEventListener('submit', async (e) => {
     e.preventDefault();
-    const nombre = $<HTMLInputElement>('e-nombre').value.trim();
-    if (!nombre) { $('e-estado').textContent = 'Escribe tu nombre.'; return; }
-    const cambios: Partial<Persona> = { nombre, cargo: $<HTMLInputElement>('e-cargo').value.trim(), cel: $<HTMLInputElement>('e-cel').value.trim() };
-    const archivo = $<HTMLInputElement>('e-foto').files?.[0];
+    const nombre = campo('e-nombre').value.trim(), correo = campo('e-correo').value.trim().toLowerCase();
+    if (!nombre) { $('e-estado').textContent = 'Escribe el nombre.'; return; }
+    if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(correo)) { $('e-estado').textContent = 'Escribe un correo válido (nombre@quimiolab.com).'; return; }
+    const cambios: Partial<Persona> = { nombre, correo, cargo: campo('e-cargo').value.trim(), cel: campo('e-cel').value.trim() };
+    const archivo = campo('e-foto').files?.[0];
     $<HTMLButtonElement>('e-guardar').disabled = true; $('e-estado').textContent = 'Guardando…';
     try {
       if (archivo) cambios.foto = await fotoCuadrada(archivo);
-      await guardar(cambios);
+      await guardar(cambios, nueva);
       $('e-estado').textContent = ''; abrir(false);
     } catch (err) {
       console.error(err);
-      $('e-estado').innerHTML = '<b style="color:var(--error)">No se pudo guardar.</b> Revisa tu conexión e inténtalo de nuevo.';
+      const msj = err instanceof Error && err.message.startsWith('¡') ? err.message.slice(1) : 'No se pudo guardar. Revisa tu conexión e inténtalo de nuevo.';
+      $('e-estado').innerHTML = '<b style="color:var(--error)">' + esc(msj) + '</b>';
     } finally { $<HTMLButtonElement>('e-guardar').disabled = false; }
   });
 }
 
+/* ── equipo: elegir, agregar, archivar y restaurar (la pantalla solo abre para administradores) ── */
+type OpsEquipo = {
+  guardar: (id: string, cambios: Partial<Persona>) => Promise<void>;
+  crear: (id: string, p: Omit<Persona, 'id'>) => Promise<void>;
+  archivar: (id: string, si: boolean) => Promise<void>;
+};
+const idDe = (correo: string) => correo.split('@')[0].normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase()
+  .replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'persona-' + Date.now();
+
+function equipoUI(usuario: () => string, ops: OpsEquipo) {
+  let equipo: Persona[] = [], irA = '';
+  const sel = $<HTMLSelectElement>('kit-persona'), ver = $<HTMLInputElement>('kit-ver-archivadas');
+  const bArchivar = $<HTMLButtonElement>('kit-archivar'), aviso = (t: string) => { $('kit-equipo-estado').textContent = t; };
+  const esPropia = (p: Persona) => p.correo.toLowerCase() === usuario();
+  const elegir = (p: Persona, redibujar = true) => {
+    try { localStorage.setItem(LS_OTRA, p.id); } catch { /* nada */ }
+    if (redibujar) mostrar(p);
+    $('kit-editar').textContent = esPropia(p) ? 'Corregir mis datos' : 'Corregir sus datos';
+    // no te archivas a ti misma (te quedarías sin ficha)
+    bArchivar.hidden = esPropia(p);
+    bArchivar.textContent = p.archivada ? 'Restaurar' : 'Archivar';
+  };
+  const pintar = () => {
+    const archivadas = equipo.filter((p) => p.archivada);
+    $('kit-n-archivadas').textContent = archivadas.length ? `(${archivadas.length})` : '';
+    const visibles = equipo.filter((p) => ver.checked || !p.archivada);
+    if (!visibles.length) { estado('<h2>El equipo aún no está cargado</h2><p>Agrega a la primera persona.</p>'); return; }
+    let guardada = ''; try { guardada = localStorage.getItem(LS_OTRA) || ''; } catch { /* nada */ }
+    const propia = visibles.find(esPropia);
+    const elegida = visibles.find((x) => x.id === irA) || visibles.find((x) => x.id === (actual?.id || guardada)) || propia || visibles[0];
+    if (elegida.id === irA) irA = '';
+    $('kit-otra').hidden = false;
+    sel.innerHTML = visibles.map((p) => `<option value="${esc(p.id)}">${esc(p.nombre)}${esPropia(p) ? ' (tú)' : ''}${p.archivada ? ' · archivada' : ''}</option>`).join('');
+    sel.value = elegida.id;
+    if (!actual || actual.id !== elegida.id || JSON.stringify(actual) !== JSON.stringify(elegida)) elegir(elegida);
+    else elegir(actual, false);
+  };
+  sel.onchange = () => { const p = equipo.find((x) => x.id === sel.value); if (p) { aviso(''); elegir(p); } };
+  ver.onchange = pintar;
+  $('kit-nueva').addEventListener('click', () => { aviso(''); abrirFormulario(true, true); });
+  bArchivar.addEventListener('click', async () => {
+    const p = actual; if (!p) return;
+    const si = !p.archivada;
+    if (si && !confirm(`¿Archivar a ${p.nombre}?\n\nDeja de aparecer en el equipo. La firma que ya tiene pegada en su correo sigue funcionando. Puedes restaurarla en «Ver archivadas».`)) return;
+    bArchivar.disabled = true;
+    try {
+      if (si && !ver.checked) irA = equipo.find((x) => esPropia(x) && !x.archivada)?.id || equipo.find((x) => !x.archivada && x.id !== p.id)?.id || '';
+      else irA = p.id;
+      await ops.archivar(p.id, si);
+      aviso(si ? `${p.nombre} quedó archivada. Está en «Ver archivadas».` : `${p.nombre} volvió al equipo.`);
+    } catch (e) { console.error(e); aviso('No se pudo cambiar. Revisa tu conexión e inténtalo de nuevo.'); }
+    finally { bArchivar.disabled = false; }
+  });
+  const guardar = async (cambios: Partial<Persona>, esNueva: boolean) => {
+    const otro = equipo.find((x) => x.correo.toLowerCase() === cambios.correo && x.id !== (esNueva ? '' : actual?.id));
+    if (otro) throw new Error(`¡Ese correo ya es de ${otro.nombre}${otro.archivada ? ' (archivada: búscala en «Ver archivadas»)' : ''}.`);
+    if (!esNueva) { if (actual) await ops.guardar(actual.id, cambios); return; }
+    let id = idDe(cambios.correo!); while (equipo.some((x) => x.id === id)) id += '-2';
+    irA = id;
+    const orden = Math.max(0, ...equipo.map((x) => x.orden ?? 0)) + 1;
+    await ops.crear(id, { nombre: cambios.nombre!, cargo: cambios.cargo || '', correo: cambios.correo!, cel: cambios.cel || '', ciudad: 'Bogotá', foto: cambios.foto ?? null, orden, archivada: false });
+    aviso(`${cambios.nombre} quedó en el equipo. Su firma y su tarjeta ya están listas.`);
+  };
+  return { guardar, actualizar: (lista: Persona[]) => { equipo = lista; pintar(); } };
+}
+
 /* ── arranque ── */
 /** Demostración sin Firebase (para grabar el video tutorial): el navegador automatizado inyecta window.__KIT_DEMO. */
-function demo(equipo: Persona[], correo: string) {
+function demo(inicial: Persona[], correo: string) {
   acciones();
-  formulario(async (cambios) => { if (actual) { Object.assign(actual, cambios); mostrar({ ...actual }); } });
+  let equipo = inicial.map((p) => ({ ...p }));
+  const ui = equipoUI(() => correo.toLowerCase(), {
+    guardar: async (id, c) => { equipo = equipo.map((p) => (p.id === id ? { ...p, ...c } : p)); ui.actualizar(equipo); },
+    crear: async (id, p) => { equipo = [...equipo, { id, ...p }]; ui.actualizar(equipo); },
+    archivar: async (id, si) => { equipo = equipo.map((p) => (p.id === id ? { ...p, archivada: si } : p)); ui.actualizar(equipo); },
+  });
+  formulario(ui.guardar);
   const sesion = $('kit-sesion'); sesion.hidden = false;
   sesion.innerHTML = `<span>${esc(correo)}</span><button type="button">Salir</button>`;
-  const sel = $<HTMLSelectElement>('kit-persona');
-  sel.innerHTML = equipo.map((p) => `<option value="${esc(p.id)}">${esc(p.nombre)}</option>`).join('');
-  sel.onchange = () => { const p = equipo.find((x) => x.id === sel.value); if (p) mostrar(p); };
-  $('kit-otra').hidden = false;
-  mostrar(equipo[0]);
+  ui.actualizar(equipo);
 }
 
 async function iniciar() {
@@ -357,10 +437,12 @@ async function iniciar() {
   let usuario = '';
   let dejar: (() => void) | null = null;
   acciones();
-  formulario(async (cambios) => {
-    if (!actual) return;
-    await setDoc(doc(db, 'equipo', actual.id), { ...cambios, by: usuario, at: serverTimestamp() }, { merge: true });
+  const ui = equipoUI(() => usuario, {
+    guardar: (id, c) => setDoc(doc(db, 'equipo', id), { ...c, by: usuario, at: serverTimestamp() }, { merge: true }),
+    crear: (id, p) => setDoc(doc(db, 'equipo', id), { ...p, by: usuario, at: serverTimestamp() }),
+    archivar: (id, si) => setDoc(doc(db, 'equipo', id), { archivada: si, by: usuario, at: serverTimestamp() }, { merge: true }),
   });
+  formulario(ui.guardar);
 
   onAuthStateChanged(auth, (user: User | null) => {
     dejar?.(); dejar = null;
@@ -383,25 +465,9 @@ async function iniciar() {
     }
     estado('<p>Cargando tu firma y tu tarjeta…</p>');
     cargarMotores().catch(() => {});
-    const sel = $<HTMLSelectElement>('kit-persona');
-    let equipo: Persona[] = [];
-    sel.onchange = () => {
-      try { localStorage.setItem(LS_OTRA, sel.value); } catch { /* nada */ }
-      const p = equipo.find((x) => x.id === sel.value); if (p) mostrar(p);
-    };
     dejar = onSnapshot(collection(db, 'equipo'), (snap) => {
-      equipo = snap.docs.map((d) => ({ id: d.id, ...(d.data() as any) }) as Persona)
-        .sort((a, b) => (a.orden ?? 999) - (b.orden ?? 999) || a.nombre.localeCompare(b.nombre));
-      if (!equipo.length) { estado('<h2>El equipo aún no está cargado</h2><p>Pídele a Daniela o a Braindy que lo agregue.</p>'); return; }
-      // la persona: la del correo con que entró; los administradores pueden ver a cualquiera
-      let guardada = ''; try { guardada = localStorage.getItem(LS_OTRA) || ''; } catch { /* nada */ }
-      const propia = equipo.find((x) => x.correo.toLowerCase() === usuario);
-      const elegida = equipo.find((x) => x.id === (actual?.id || guardada)) || propia || equipo[0];
-      $('kit-otra').hidden = false;
-      sel.innerHTML = equipo.map((p) => `<option value="${esc(p.id)}">${esc(p.nombre)}${p.id === propia?.id ? ' (tú)' : ''}</option>`).join('');
-      sel.value = elegida.id;
-      const antes = actual && JSON.stringify(actual);
-      if (!actual || actual.id !== elegida.id || antes !== JSON.stringify(elegida)) mostrar(elegida);
+      ui.actualizar(snap.docs.map((d) => ({ id: d.id, ...(d.data() as any) }) as Persona)
+        .sort((a, b) => (a.orden ?? 999) - (b.orden ?? 999) || a.nombre.localeCompare(b.nombre)));
     }, (e) => { console.error(e); estado('<h2>No se pudo cargar el equipo</h2><p>Revisa tu conexión y recarga la página.</p>'); });
   });
 }

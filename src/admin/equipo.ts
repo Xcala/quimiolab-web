@@ -64,7 +64,8 @@ const limpia = (d: any, id: string): Persona => ({ id, nombre: d.nombre || '', c
 /** Escucha la colección en vivo; `cb` recibe el equipo ordenado. */
 function escuchar(db: Firestore, cb: (equipo: Persona[]) => void, alFallar: () => void) {
   return onSnapshot(collection(db, COLECCION), (snap) => {
-    cb(snap.docs.map((d) => limpia(d.data(), d.id))
+    // las personas archivadas (desde «Mi firma y mi tarjeta») no salen en estas herramientas
+    cb(snap.docs.filter((d) => !d.data().archivada).map((d) => limpia(d.data(), d.id))
       .sort((a, b) => (a.orden ?? 999) - (b.orden ?? 999) || a.nombre.localeCompare(b.nombre)));
   }, (e) => { console.error(e); alFallar(); });
 }

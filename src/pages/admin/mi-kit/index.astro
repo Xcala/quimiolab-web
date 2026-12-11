@@ -38,6 +38,12 @@ import LogoQuimiolab from '../../../components/LogoQuimiolab.astro';
       <div class="kit-otra" id="kit-otra" hidden>
         <label for="kit-persona">Ver a otra persona del equipo</label>
         <select id="kit-persona"></select>
+        <div class="kit-equipo-acciones">
+          <button type="button" class="kit-btn kit-btn-chico" id="kit-nueva">+ Agregar persona</button>
+          <button type="button" class="kit-btn kit-btn-claro kit-btn-chico" id="kit-archivar" hidden>Archivar</button>
+          <label class="kit-check"><input type="checkbox" id="kit-ver-archivadas" /> Ver archivadas <span id="kit-n-archivadas"></span></label>
+        </div>
+        <p class="kit-ayuda" id="kit-equipo-estado" role="status"></p>
       </div>
 
       <article class="kit-persona" aria-labelledby="kit-nombre">
@@ -54,10 +60,11 @@ import LogoQuimiolab from '../../../components/LogoQuimiolab.astro';
       </article>
 
       <form class="kit-form" id="kit-form" hidden>
-        <p class="kit-nota">Lo que corrijas aquí cambia en tu firma y en tu tarjeta.</p>
+        <p class="kit-nota" id="e-nota">Lo que corrijas aquí cambia en la firma y en la tarjeta.</p>
         <div class="kit-campos">
           <label>Nombre<input id="e-nombre" required maxlength="120" autocomplete="name" /></label>
           <label>Cargo<input id="e-cargo" maxlength="120" autocomplete="organization-title" /></label>
+          <label>Correo<input id="e-correo" type="email" maxlength="120" autocomplete="email" placeholder="nombre@quimiolab.com" /></label>
           <label>Celular<input id="e-cel" maxlength="40" inputmode="tel" autocomplete="tel" placeholder="+57 300 000 0000" /></label>
           <div class="kit-campo-foto">
             <span class="kit-rotulo">Foto</span>
@@ -188,6 +195,10 @@ import LogoQuimiolab from '../../../components/LogoQuimiolab.astro';
   .kit-listo { display: grid; gap: 1.25rem }
   .kit-otra { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem 1rem; background: var(--hielo); border: 1px solid #B9E0F2; border-radius: .9rem; padding: .75rem 1rem }
   .kit-otra label { font-weight: 700; font-size: .9rem }
+  .kit-equipo-acciones { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem .75rem }
+  .kit-otra .kit-check { display: inline-flex; align-items: center; gap: .35rem; font-weight: 400; font-size: .85rem; cursor: pointer }
+  .kit-otra #kit-equipo-estado { flex-basis: 100%; margin: 0 }
+  .kit-otra #kit-equipo-estado:empty { display: none }
   .kit-otra select { flex: 1 1 14rem; font: inherit; padding: .5rem .6rem; border: 1px solid #B9E0F2; border-radius: .55rem; background: #fff; color: var(--tinta) }
 
   .kit-persona { display: flex; flex-wrap: wrap; align-items: center; gap: 1rem 1.25rem; background: var(--tarjeta); border: 1px solid var(--linea); border-radius: 1rem; padding: 1rem 1.25rem }
