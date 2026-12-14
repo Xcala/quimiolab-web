@@ -1676,7 +1676,7 @@
           },
           {
             "key": "Content-Security-Policy",
-            "value": "frame-ancestors 'self' https://app.braindy.co https://braindy-app-staging.web.app"
+            "value": "frame-ancestors 'self' https://app.braindy.co https://braindy-app-staging.web.app https://braindy.co https://www.braindy.co https://braindy-co.web.app https://braindy-co--casos-v2-ses8457n.web.app"
           },
           {
             "key": "Referrer-Policy",
